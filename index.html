@@ -84,18 +84,17 @@ section{display:none}section.on{display:block}
 </nav>
 
 <script>
-/* ===== POINTS D'INTÉGRATION (à brancher côté serveur) =====
-   Supabase : renseigner URL + clé anon (voir README / supabase/schema.sql).
-   Paiement : API.pay() doit créer une transaction FedaPay (Mobile Money) via une fonction serveur,
-   puis un webhook FedaPay marque payments.status='approved' ; le trigger SQL valide
-   le parrainage (+1 pièce pour le parrain). Ne jamais valider un paiement côté client. */
+/* Paiement : /api/pay (demande Feexpay) et /api/verify (suivi + webhook) = functions/ du dépôt.
+   Le serveur confirme auprès de Feexpay puis le trigger SQL active l'accès et crédite le parrain. */
 const CONFIG={SUPABASE_URL:"",SUPABASE_ANON_KEY:"",PRICE:1000,COIN:500};
 const KEY="fa_state_v1";
+const OPS={"MTN MoMo":"mtn_open","Moov Money":"moov","Celtiis":"sbin"};
 const S=Object.assign({pseudo:"",code:"",momo:"",op:"MTN MoMo",ref:"",paid:false,refs:[],out:[],payments:[]},load());
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const API={
- async pay(p){ /* TODO: POST /api/pay -> {checkout_url}. Mode démo : en attente. */ return {status:"pending"} },
+ async pay(p){const r=await fetch("/api/pay",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Erreur de paiement");return d},
+ async status(ref){const r=await fetch("/api/verify?reference="+encodeURIComponent(ref));return r.json().catch(()=>({}))},
  async syncWallet(){ /* TODO: select referrals/withdrawals depuis Supabase (RLS) */ return null },
  async withdraw(w){ /* TODO: insert dans withdrawals (status 'pending') */ return {status:"pending"} }
 };
@@ -143,10 +142,15 @@ $("copy").onclick=async()=>{
 $("paybtn").onclick=async()=>{
  const ref=$("ref").value.trim().toUpperCase();
  if(ref&&ref===S.code){return say("paymsg","Tu ne peux pas utiliser ton propre code.")}
- S.ref=ref;save();
- const r=await API.pay({amount:CONFIG.PRICE,referrer_code:ref,momo:S.momo,op:S.op});
- if(r.status==="approved"){S.paid=true;save();render();say("paymsg","Paiement confirmé. Accès activé.")}
- else say("paymsg","Paiement en attente : la passerelle Mobile Money n'est pas encore branchée (voir API.pay).")
+ S.ref=ref;S.op=$("op").value;S.momo=$("momo").value.trim();S.pseudo=$("pseudo").value.trim();save();
+ if(!S.momo)return say("paymsg","Renseigne ton numéro Mobile Money dans la carte Profil.");
+ $("paybtn").disabled=true;say("paymsg","Demande envoyée : valide le paiement sur ton téléphone.");
+ try{
+  let r=await API.pay({code:S.code,pseudo:S.pseudo,referrer_code:ref,phone:S.momo,operator:OPS[S.op]});
+  for(let i=0;r.status==="pending"&&r.reference&&i<45;i++){await new Promise(x=>setTimeout(x,4000));r=await API.status(r.reference)}
+  if(r.status==="approved"){S.paid=true;save();render();say("paymsg","Paiement confirmé. Accès activé.")}
+  else{$("paybtn").disabled=false;say("paymsg",r.status==="failed"?"Paiement échoué ou refusé. Vérifie ton solde et réessaie.":"Toujours en attente : réessaie dans un instant.")}
+ }catch(e){$("paybtn").disabled=false;say("paymsg",e.message)}
 };
 $("wbtn").onclick=async()=>{
  const c=coins();
