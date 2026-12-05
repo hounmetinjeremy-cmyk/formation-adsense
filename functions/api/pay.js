@@ -2,23 +2,28 @@ import { json, clean, configured, isSandbox, feexPush, sb } from "../_lib.js";
 
 const PRICE = 1000;
 
+const hex = async (s) =>
+  [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+
 // GET /api/pay : indique a l'application si on est en mode test (option "Momo Test").
 export async function onRequestGet({ env }) {
   return json({ sandbox: isSandbox(env) });
 }
 
-// POST /api/pay { code, pseudo, referrer_code, country, operator, phone } : demande de paiement Mobile Money de 1 000 FCFA.
+// POST /api/pay { code, secret, pseudo, referrer_code, country, operator, phone } : paiement Mobile Money de 1 000 FCFA.
 export async function onRequestPost({ request, env }) {
   try {
     if (!configured(env)) return json({ error: "Paiement non configure" }, 500);
     const b = await request.json().catch(() => ({}));
     const code = clean(b.code);
     let ref = clean(b.referrer_code);
-    if (code.length < 4) return json({ error: "Code invalide" }, 400);
+    const secret = String(b.secret || "");
+    if (code.length < 4 || secret.length < 16) return json({ error: "Session invalide, recharge la page" }, 400);
     if (ref === code) ref = "";
     const pseudo = String(b.pseudo || "").trim().slice(0, 30);
+    const sh = await hex(secret);
 
-    let [p] = (await sb(env, `/rest/v1/profiles?ref_code=eq.${code}&select=id,paid`)) || [];
+    let [p] = (await sb(env, `/rest/v1/profiles?ref_code=eq.${code}&select=id,paid,secret_hash`)) || [];
     if (!p) {
       const u = await sb(env, "/auth/v1/admin/users", {
         method: "POST",
@@ -27,9 +32,13 @@ export async function onRequestPost({ request, env }) {
       const rows = await sb(env, "/rest/v1/profiles", {
         method: "POST",
         prefer: "return=representation",
-        body: { id: u.id, ref_code: code, pseudo, referred_by: ref || null },
+        body: { id: u.id, ref_code: code, pseudo, referred_by: ref || null, secret_hash: sh },
       });
       p = rows[0];
+    } else if (!p.secret_hash) {
+      await sb(env, `/rest/v1/profiles?id=eq.${p.id}`, { method: "PATCH", body: { secret_hash: sh } });
+    } else if (p.secret_hash !== sh) {
+      return json({ error: "Ce code est deja utilise" }, 409);
     }
     if (p.paid) return json({ status: "approved" });
 
