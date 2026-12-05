@@ -11,6 +11,8 @@ const BACK = '<a class="ico" href="/" aria-label="Retour" style="text-decoration
 const LOGOUT = '<div class="card"><h2>Compte</h2><button class="btn o" id="fa-logout">Se déconnecter</button></div>';
 const SCRIPT = '<script>document.getElementById("fa-logout").onclick=function(){fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({logout:true})}).finally(function(){location.href="/connexion.html?out=1"})};if(/[?&]needpay=1/.test(location.search)){S.paid=false;save();render();go("formation")}</script>';
 
+const PWA = '<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#1E40AF"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Formation"><link rel="apple-touch-icon" href="/icons/icon-180.png"><script src="/pwa.js" defer></script>';
+
 export async function onRequest({ request, env, next }) {
   const url = new URL(request.url);
   const p = url.pathname;
@@ -56,6 +58,8 @@ export async function onRequest({ request, env, next }) {
   const r = await next();
   if (!(r.headers.get("content-type") || "").includes("text/html")) return r;
   const rw = new HTMLRewriter();
+  // PWA : manifeste, couleur, icône iOS et service worker (injectes pour que index.html reste intact).
+  rw.on("head", { element(e) { e.append(PWA, { html: true }); } });
   if (isIndex) {
     rw.on("section#profil", { element(e) { e.append(LOGOUT, { html: true }); } })
       .on("body", { element(e) { e.append(SCRIPT, { html: true }); } });
