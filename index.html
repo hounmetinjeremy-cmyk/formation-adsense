@@ -101,6 +101,7 @@ section{display:none}section.on{display:block}
    <p>Une demande Mobile Money de 1 000 FCFA t'a été envoyée. Dès qu'elle est validée, ton accès s'active tout seul.</p>
    <div class="spin"></div><button class="lnk" id="cancelwait">Annuler l'attente</button></div>
   <div class="msg" id="paymsg"></div>
+  <a class="btn round" id="gocentre" href="centre.html" style="display:none">ENTRER DANS LE CENTRE DE FORMATION</a>
  </div>
 </section>
 </main>
@@ -166,6 +167,7 @@ function render(){
  $("pseudo").value=S.pseudo;$("code").value=S.code;$("momo").value=S.momo;$("op").value=S.op;$("ref").value=S.ref;
  $("link").value=location.origin+location.pathname+"?ref="+S.code;
  $("paybtn").disabled=S.paid;$("paybtn").textContent=S.paid?"ACCÈS ACTIVÉ ✓":"PAYER 1 000 FCFA";
+ $("gocentre").style.display=S.paid?"block":"none";
 }
 function sim(){const n=+$("sim").value;$("simn").textContent=n;$("simv").textContent=fmt(n*CONFIG.COIN)}
 $("sim").oninput=sim;

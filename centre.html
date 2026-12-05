@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>Centre de formation</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:#FFFFFF;color:#0F172A;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:10px 12px;background:#FFFFFF;border-bottom:1px solid #F4F4F5}
+.ico{width:40px;height:40px;border:0;border-radius:9999px;background:#F4F4F5;display:grid;place-items:center;cursor:pointer;flex:0 0 auto;color:#0F172A}
+.ico:active{background:#E9E9EC}
+.pill{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border:0;border-radius:9999px;background:#F4F4F5;color:#0F172A;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
+.pill:active{background:#E9E9EC}
+.spacer{flex:1 1 auto}
+main{flex:1 1 auto;overflow-y:auto;padding:18px 16px 120px;background:#FFFFFF;-webkit-overflow-scrolling:touch}
+.empty{max-width:520px;margin:8vh auto 0;text-align:center;color:#64748B}
+.empty h1{font-size:20px;line-height:1.35;color:#0F172A;margin:0 0 8px;font-weight:650}
+.empty p{margin:0;font-size:14.5px}
+.msg{max-width:86%;margin:0 0 14px;padding:12px 14px;border-radius:18px;font-size:15px;line-height:1.55;white-space:pre-wrap;word-wrap:break-word}
+.msg.u{margin-left:auto;background:#2563EB;color:#fff;border-bottom-right-radius:6px}
+.msg.a{background:#F4F4F5;color:#0F172A;border-bottom-left-radius:6px}
+.msg img{display:block;max-width:100%;border-radius:12px;margin-top:8px}
+.msg .mods{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.msg .mods button{text-align:left;border:1px solid #E2E8F0;background:#fff;border-radius:12px;padding:9px 11px;font-size:13.5px;font-weight:600;color:#1D4ED8;cursor:pointer}
+.composer{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,#fff 62%,rgba(255,255,255,0))}
+.bar{display:flex;align-items:center;gap:8px;background:#F4F4F5;border-radius:9999px;padding:6px 6px 6px 8px;box-shadow:0 6px 22px rgba(15,23,42,.08)}
+.bar .plus{width:38px;height:38px;border:0;border-radius:9999px;background:#FFFFFF;color:#0F172A;font-size:22px;line-height:1;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+.bar input[type=text]{flex:1 1 auto;min-width:0;border:0;background:transparent;font-size:15.5px;color:#0F172A;outline:none;padding:8px 2px}
+.bar input::placeholder{color:#94A3B8}
+.send{width:40px;height:40px;border:0;border-radius:9999px;background:#2563EB;color:#fff;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+.send:disabled{opacity:.45}
+.thumbs{display:flex;gap:8px;padding:0 4px 8px}
+.thumbs img{width:52px;height:52px;object-fit:cover;border-radius:12px;border:1px solid #E2E8F0}
+.sheet{position:fixed;inset:0;background:rgba(15,23,42,.35);display:none;z-index:40}
+.sheet.on{display:block}
+.sheet .panel{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));max-height:82vh;overflow-y:auto}
+.sheet h3{margin:0 0 12px;font-size:15px;color:#64748B;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.sheet .item{display:flex;align-items:center;gap:10px;width:100%;border:0;background:#F4F4F5;border-radius:14px;padding:13px 14px;margin-bottom:8px;font-size:15px;font-weight:600;color:#0F172A;text-align:left;cursor:pointer}
+.sheet .item span.n{width:22px;height:22px;border-radius:9999px;background:#2563EB;color:#fff;font-size:12px;display:grid;place-items:center;flex:0 0 auto}
+.sheet .item.hist{background:#fff;border:1px solid #E2E8F0;font-weight:500;font-size:14px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#0F172A;color:#fff;font-size:13.5px;padding:9px 14px;border-radius:9999px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <button class="ico" id="menuBtn" aria-label="Modules">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h16M4 15h16"/></svg>
+  </button>
+  <button class="pill" id="topupBtn">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.9 5.6L19.5 9l-4.4 3.4L16.6 18 12 14.9 7.4 18l1.5-5.6L4.5 9l5.6-1.4z"/></svg>
+    <span id="topupTxt">Débloquer illimité</span>
+  </button>
+  <div class="spacer"></div>
+  <button class="ico" id="newBtn" aria-label="Nouvelle discussion">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+</header>
+<main id="feed">
+  <div class="empty" id="empty">
+    <h1>Ton centre de formation Blogger</h1>
+    <p>Pose ta question : blog, pages obligatoires, AdSense, niches ou parrainage.</p>
+  </div>
+</main>
+<div class="composer">
+  <div class="thumbs" id="thumbs"></div>
+  <div class="bar">
+    <button class="plus" id="plusBtn" aria-label="Ajouter une capture">+</button>
+    <input type="text" id="input" placeholder="Écris à ton coach formation…" autocomplete="off">
+    <button class="send" id="sendBtn" aria-label="Envoyer">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+    </button>
+  </div>
+</div>
+<input type="file" id="file" accept="image/*" hidden>
+<div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
+<div class="toast" id="toast"></div>
+<script src="centre.js"></script>
+</body>
+</html>
