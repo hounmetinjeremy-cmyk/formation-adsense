@@ -49,7 +49,7 @@ section{display:none}section.on{display:block}
   <h1>Monétise tes vues avec Google AdSense, sans abonnés</h1>
   <p>Crée une page, obtiens des vues et encaisse tes premiers revenus, étape par étape.</p>
   <div class="price">1 000 FCFA</div><p>Accès à vie, paiement Mobile Money.</p>
-  <button class="btn w" data-go="profil" data-focus="pay">Accéder à la formation</button></div>
+  <button class="btn w" data-go="formation" data-focus="pay">Accéder à la formation</button></div>
  <div class="card"><h2>Ce que tu obtiens</h2><ul class="c">
   <li>Une page prête pour Google, avec les pages obligatoires</li><li>Des niches rentables à exploiter</li>
   <li>Des vues sans avoir besoin d'abonnés</li><li>Un compte AdSense lié, sans blocage</li>
@@ -57,7 +57,27 @@ section{display:none}section.on{display:block}
 </section>
 
 <section id="formation">
- <h2>Programme en 5 modules</h2>
+ <div class="card" id="pay"><h2>Accès à la formation</h2>
+  <div class="amt"><span>Montant à payer</span><b>1 000 FCFA</b></div>
+  <div id="payform">
+   <label>Ton pays</label>
+   <button type="button" class="sel" id="cbtn"><span id="cflag" style="font-size:22px"></span><span class="grow" id="cname"></span><span class="mut" id="cdial"></span><span class="mut">▾</span></button>
+   <label>Ton opérateur</label><div class="chips" id="opchips"></div>
+   <label for="dphone">Ton numéro Mobile Money</label>
+   <div class="phone"><span id="pfx"></span><input id="dphone" type="tel" inputmode="tel"></div>
+   <p class="hint" id="sbhint" style="display:none">Mode test : choisis MTN et utilise le numéro de test 0197000000.</p>
+   <label for="ref">Code parrain (facultatif)</label><input id="ref" placeholder="Code de ton parrain">
+   <div class="err" id="perr"></div>
+   <button class="btn round" id="paybtn">PAYER 1 000 FCFA</button>
+   <p class="note">Tu recevras une demande sur ton téléphone : valide-la avec ton code Mobile Money. Paiement sécurisé.</p>
+  </div>
+  <div class="wait" id="wait"><b>Valide le paiement sur ton téléphone</b>
+   <p>Une demande Mobile Money de 1 000 FCFA t'a été envoyée. Dès qu'elle est validée, ton accès s'active tout seul.</p>
+   <div class="spin"></div><button class="lnk" id="cancelwait">Annuler l'attente</button></div>
+  <div class="msg" id="paymsg"></div>
+  <a class="btn round" id="gocentre" href="centre.html" style="display:none">ENTRER DANS LE CENTRE DE FORMATION</a>
+ </div>
+ <h2 style="margin-top:20px">Programme en 5 modules</h2>
  <div class="card mod"><div class="n">1</div><div><h3>Page prête pour Google</h3><p>Création de la page et des pages obligatoires (à propos, contact, confidentialité).</p></div></div>
  <div class="card mod"><div class="n">2</div><div><h3>Niches rentables</h3><p>Choisir un thème qui attire des vues et de bons revenus publicitaires.</p></div></div>
  <div class="card mod"><div class="n">3</div><div><h3>Des vues sans abonnés</h3><p>Méthodes pratiques pour être vu même avec une page toute neuve.</p></div></div>
@@ -83,26 +103,6 @@ section{display:none}section.on{display:block}
   <button class="btn" id="save" style="margin-top:14px">Enregistrer</button><div class="msg" id="pmsg"></div></div>
  <div class="card"><h2>Mon lien d'invitation</h2><input id="link" readonly>
   <button class="btn o" id="copy" style="margin-top:10px">Copier le lien</button><div class="msg" id="cmsg"></div></div>
- <div class="card" id="pay"><h2>Accès à la formation</h2>
-  <div class="amt"><span>Montant à payer</span><b>1 000 FCFA</b></div>
-  <div id="payform">
-   <label>Ton pays</label>
-   <button type="button" class="sel" id="cbtn"><span id="cflag" style="font-size:22px"></span><span class="grow" id="cname"></span><span class="mut" id="cdial"></span><span class="mut">▾</span></button>
-   <label>Ton opérateur</label><div class="chips" id="opchips"></div>
-   <label for="dphone">Ton numéro Mobile Money</label>
-   <div class="phone"><span id="pfx"></span><input id="dphone" type="tel" inputmode="tel"></div>
-   <p class="hint" id="sbhint" style="display:none">Mode test : choisis « Momo Test » et un numéro de test (ex : 64000001).</p>
-   <label for="ref">Code parrain (facultatif)</label><input id="ref" placeholder="Code de ton parrain">
-   <div class="err" id="perr"></div>
-   <button class="btn round" id="paybtn">PAYER 1 000 FCFA</button>
-   <p class="note">Tu recevras une demande sur ton téléphone : valide-la avec ton code Mobile Money. Paiement sécurisé.</p>
-  </div>
-  <div class="wait" id="wait"><b>Valide le paiement sur ton téléphone</b>
-   <p>Une demande Mobile Money de 1 000 FCFA t'a été envoyée. Dès qu'elle est validée, ton accès s'active tout seul.</p>
-   <div class="spin"></div><button class="lnk" id="cancelwait">Annuler l'attente</button></div>
-  <div class="msg" id="paymsg"></div>
-  <a class="btn round" id="gocentre" href="centre.html" style="display:none">ENTRER DANS LE CENTRE DE FORMATION</a>
- </div>
 </section>
 </main>
 
@@ -166,7 +166,7 @@ function render(){
  $("hist").innerHTML=h.length?h.join(""):"<p>Aucun parrainage validé pour l'instant. Partage ton lien depuis l'onglet Profil.</p>";
  $("pseudo").value=S.pseudo;$("code").value=S.code;$("momo").value=S.momo;$("op").value=S.op;$("ref").value=S.ref;
  $("link").value=location.origin+location.pathname+"?ref="+S.code;
- $("paybtn").disabled=S.paid;$("paybtn").textContent=S.paid?"ACCÈS ACTIVÉ ✓":"PAYER 1 000 FCFA";
+ $("payform").style.display=S.paid?"none":"block";
  $("gocentre").style.display=S.paid?"block":"none";
 }
 function sim(){const n=+$("sim").value;$("simn").textContent=n;$("simv").textContent=fmt(n*CONFIG.COIN)}
@@ -244,6 +244,7 @@ $("paybtn").onclick=async()=>{
   if(r.status==="approved"){S.paid=true;save();say("paymsg","Accès activé.")}
   else{$("payform").style.display="none";$("wait").style.display="block";follow(r.reference)}
  }catch(e){perr(frError(e.message))}
+ $("paybtn").disabled=false;
  render();
 };
 $("cancelwait").onclick=()=>{stopWait();say("paymsg","Attente annulée. Tu peux relancer le paiement quand tu veux.")};
@@ -258,5 +259,5 @@ $("wbtn").onclick=async()=>{
  say("wmsg","Demande envoyée : "+fmt(c*CONFIG.COIN)+" vers "+S.op+".")
 };
 sim();render();drawPay();
-if(q)go("profil");
+if(q)go("formation");
 </script></body></html>
