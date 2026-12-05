@@ -13,7 +13,10 @@ export async function onRequestGet({ env }) {
 // POST /api/pay { code, secret, pseudo, referrer_code, country, operator, phone } : paiement Mobile Money de 1 000 FCFA.
 export async function onRequestPost({ request, env }) {
   try {
-    if (!configured(env)) return json({ error: "Paiement non configure" }, 500);
+    if (!configured(env)) {
+      const manque = ["FEEXPAY_API_KEY", "FEEXPAY_SHOP_ID", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"].filter((k) => !env[k]);
+      return json({ error: "Paiement non configure : variable vide ou absente (" + manque.join(", ") + ")" }, 500);
+    }
     const b = await request.json().catch(() => ({}));
     const code = clean(b.code);
     let ref = clean(b.referrer_code);
