@@ -8,10 +8,13 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;background:#F8FAF
 h1{font-size:1.3rem;margin:0 0 6px}p{color:#475569;margin:.4em 0 16px}
 #g{display:flex;justify-content:center;min-height:44px}
 .e{color:#DC2626;font-size:.85rem;margin-top:12px;min-height:1em}
+.w{display:none;background:#FEF3C7;border:1px solid #FCD34D;color:#78350F;border-radius:10px;padding:12px;margin:0 0 14px;font-size:.88rem;text-align:left}
+.w a,.w button{display:inline-block;margin:8px 8px 0 0;padding:8px 12px;border-radius:8px;border:1px solid #D97706;background:#fff;color:#78350F;font:inherit;font-size:.85rem;text-decoration:none;cursor:pointer}
 </style></head><body>
 <div class="c">
  <h1>Formation AdSense</h1>
  <p>Connecte-toi avec ton compte Google pour accéder à la formation.</p>
+ <div class="w" id="warn"></div>
  <div id="g"></div>
  <div class="e" id="err"></div>
 </div>
@@ -24,8 +27,19 @@ const nx=(n=>/^\/(?!\/|\\)/.test(n)?n:"/")(p.get("next")||"/");
 const err=t=>{document.getElementById("err").textContent=t};
 const post=b=>fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});
 async function onCred(r){
- try{const res=await post({credential:r.credential});const d=await res.json().catch(()=>({}));if(!res.ok)throw new Error(d.error||"Erreur");location.replace(nx)}
+ try{const res=await post({credential:r.credential});const d=await res.json().catch(()=>({}));if(!res.ok) throw new Error(d.error||("Erreur "+res.status));location.replace(nx)}
  catch(e){err(e.message)}
+}
+/* Google bloque la connexion dans les navigateurs intégrés (TikTok, Facebook, WhatsApp...) : page blanche */
+const UA=navigator.userAgent||"";
+const inApp=/FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly|Bytedance|WhatsApp|Snapchat|Line\/|MicroMessenger|; wv\)/i.test(UA);
+if(inApp){
+ const w=document.getElementById("warn");w.style.display="block";
+ w.textContent="Tu es dans le navigateur d’une application. Google bloque la connexion ici : ouvre ce lien dans Chrome ou Safari.";
+ const b=document.createElement("button");b.textContent="Copier le lien";
+ b.onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText(location.href):Promise.reject()).then(()=>{b.textContent="Lien copié"}).catch(()=>{prompt("Copie ce lien :",location.href)})};
+ w.appendChild(document.createElement("br"));w.appendChild(b);
+ if(/Android/i.test(UA)){const a=document.createElement("a");a.textContent="Ouvrir dans Chrome";a.href="intent://"+location.host+location.pathname+location.search+"#Intent;scheme=https;package=com.android.chrome;end";w.appendChild(a)}
 }
 if(p.get("out")){post({logout:true})}
 else{fetch("/api/auth").then(r=>{if(r.ok)location.replace(nx)}).catch(()=>{})}
@@ -33,6 +47,8 @@ window.addEventListener("load",()=>{
  try{
   google.accounts.id.initialize({client_id:CLIENT_ID,callback:onCred});
   google.accounts.id.renderButton(document.getElementById("g"),{theme:"outline",size:"large",text:"continue_with",width:300});
- }catch(e){err("Impossible de charger la connexion Google. Réessaie.")}
+  setTimeout(()=>{if(!document.querySelector("#g iframe,#g div[role=button]"))err("Le bouton Google ne s’affiche pas. Vérifie que "+location.origin+" est bien dans les origines JavaScript autorisées de Google Cloud, puis réessaie.")},4000);
+ }catch(e){err("Impossible de charger la connexion Google. Désactive le bloqueur de pub ou ouvre dans Chrome/Safari, puis réessaie.")}
 });
-</script></body></html>
+</script></body>
+</html>
