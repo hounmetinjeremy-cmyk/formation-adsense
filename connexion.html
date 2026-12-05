@@ -16,7 +16,7 @@ h1{font-size:1.3rem;margin:0 0 6px}p{color:#475569;margin:.4em 0 16px}
  <div id="in" style="display:none"><p>Connecte-toi avec ton compte Google pour accéder à la formation.</p>
   <button class="b" id="go"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.9-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continuer avec Google</button></div>
  <div id="ok" style="display:none"><p>Connecté : <b id="who"></b></p>
-  <a class="b p" href="index.html">Continuer</a>
+  <a class="b p" href="/">Continuer</a>
   <button class="b" id="bye">Se déconnecter</button></div>
  <div class="e" id="err"></div>
 </div>
@@ -28,19 +28,23 @@ const $=id=>document.getElementById(id);
 const sb=supabase.createClient(URL_,KEY,{auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true}});
 const show=(id)=>{["out","in","ok"].forEach(x=>$(x).style.display=x===id?"block":"none")};
 const p=new URLSearchParams(location.search);
+/* destination après connexion : même site uniquement (garde ?ref= du parrain) */
+const nx=(()=>{const n=sessionStorage.getItem("fa_next")||p.get("next")||"/";return /^\/(?!\/|\\)/.test(n)?n:"/"})();
+if(p.get("next"))sessionStorage.setItem("fa_next",nx);
 if(p.get("error_description"))$("err").textContent=p.get("error_description");
 $("go").onclick=async()=>{
  $("err").textContent="";
  const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+"/connexion.html"}});
  if(error)$("err").textContent=error.message;
 };
-$("bye").onclick=async()=>{await sb.auth.signOut();show("in")};
+$("bye").onclick=async()=>{await sb.auth.signOut();sessionStorage.removeItem("fa_next");show("in")};
 (async()=>{
  try{
+  if(p.get("out")){await sb.auth.signOut();show("in");return}
   const {data,error}=await sb.auth.getSession();
   if(error)throw error;
-  if(data.session){$("who").textContent=data.session.user.email||"";show("ok");if(location.search||location.hash)history.replaceState(null,"",location.pathname)}
-  else show("in");
+  if(data.session){sessionStorage.removeItem("fa_next");location.replace(nx);return}
+  show("in");
  }catch(e){$("err").textContent=e.message||"Erreur";show("in")}
 })();
 </script></body></html>
