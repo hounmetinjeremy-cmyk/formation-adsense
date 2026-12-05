@@ -1,6 +1,6 @@
 import { json, clean, sb } from "../_lib.js";
 
-// Secrets Cloudflare : OPENROUTER_API_KEY. Options : ASSISTANT_MODEL, ASSISTANT_DAILY_LIMIT (défaut 20).
+// Secrets Cloudflare : OPENROUTER_API_KEY. Options : ASSISTANT_MODEL (texte), VISION_MODEL (images, voir describe.js), ASSISTANT_DAILY_LIMIT (défaut 20).
 const cut = (s, n) => String(s || "").slice(0, n);
 const SYS = "Tu es l’assistant du Centre de formation. Tout se passe sur Google Blogger puis Google AdSense. Réponds en français, 3 phrases maximum, concret, étape par étape, sans promettre de revenus. Si la question est hors sujet, recentre sur la formation. Réponds UNIQUEMENT en JSON : {\"reply\":\"...\",\"show\":[\"slug\"]} où show = 0 à 2 slugs de la BASE dont il faut afficher les captures et vidéos.";
 
@@ -8,7 +8,8 @@ async function llm(env, messages, max) {
   const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${env.OPENROUTER_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: env.ASSISTANT_MODEL || "google/gemini-2.5-flash", messages, max_tokens: max, temperature: 0.3 }),
+    // reasoning désactivé : sinon le raisonnement peut consommer tout max_tokens et laisser la réponse vide.
+    body: JSON.stringify({ model: env.ASSISTANT_MODEL || "google/gemini-2.5-flash", messages, max_tokens: max, temperature: 0.3, reasoning: { enabled: false } }),
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((d.error && d.error.message) || `OpenRouter ${r.status}`);
