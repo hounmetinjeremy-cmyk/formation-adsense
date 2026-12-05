@@ -61,6 +61,7 @@ export async function onRequestPost({ request, env }) {
     const msg = cut(b.message, 500).trim();
     if (!msg) return json({ error: "Message vide" }, 400);
     if (!env.OPENROUTER_API_KEY) return json({ error: "Assistant non configuré" }, 500);
+    if (env.DEBUG_AI) return json({ dbg: "key", len: String(env.OPENROUTER_API_KEY).length, head: String(env.OPENROUTER_API_KEY).slice(0,8) });
     const limit = +env.ASSISTANT_DAILY_LIMIT || 20;
     const n = await sb(env, "/rest/v1/rpc/ai_take_quota", { method: "POST", body: { p_user: p.id, p_limit: limit } });
     if (n < 0) return json({ reply: "Tu as atteint ta limite de messages pour aujourd’hui. Reviens demain, ta progression est gardée.", items: [], left: 0 });
