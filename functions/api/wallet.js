@@ -1,4 +1,4 @@
-import { json, configured, sb, clean } from "../_lib.js";
+import { json, configured, sb, clean, feexPayout, payoutRoute } from "../_lib.js";
 
 const hex = async (s) =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -34,16 +34,32 @@ export async function onRequestPost({ request, env }) {
     if (b.action === "withdraw") {
       if (!p.paid) return json({ error: "Acces non active" }, 403);
       const coins = Math.floor(Number(b.coins));
-      const op = /moov/i.test(b.operator) ? "MOOV" : /mtn/i.test(b.operator) ? "MTN" : null;
-      if (!op) return json({ error: "Retrait possible vers MTN ou Moov uniquement" }, 400);
       if (!(coins >= 1) || coins > w.available) return json({ error: "Pieces insuffisantes" }, 400);
-      let d = String(b.number || "").replace(/\D/g, "");
-      if (d.startsWith("229") && d.length > 10) d = d.slice(3);
-      if (d.length === 8) d = "01" + d;
-      if (!/^01\d{8}$/.test(d)) return json({ error: "Numero Mobile Money invalide (01 XX XX XX XX)" }, 400);
+      const country = clean(b.country).toLowerCase();
+      const operator = clean(b.operator).toLowerCase();
+      const route = payoutRoute(country, operator);
+      if (!route) return json({ error: "Operateur de retrait non disponible" }, 400);
+      const number = String(b.number || "").replace(/\D/g, "");
+      if (!number) return json({ error: "Numero Mobile Money invalide" }, 400);
+      const amount = coins * 500;
+      let sent;
+      try {
+        sent = await feexPayout(env, { amount, phone: number, country, operator, motif: "Retrait formation" });
+      } catch (e) {
+        return json({ error: e instanceof Error ? e.message : "Retrait refuse par l'operateur" }, 502);
+      }
       await sb(env, "/rest/v1/withdrawals", {
         method: "POST",
-        body: { user_id: p.id, coins, amount: coins * 500, operator: op, number: d, status: "pending" },
+        body: {
+          user_id: p.id,
+          coins,
+          amount,
+          operator: operator.toUpperCase(),
+          number,
+          country,
+          reference: sent.reference,
+          status: "pending",
+        },
       });
       w = await load();
     }

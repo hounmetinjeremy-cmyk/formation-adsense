@@ -94,7 +94,14 @@ section{display:none}section.on{display:block}
 <section id="portefeuille">
  <div class="card"><p>Solde disponible</p><div class="big" id="bal">0 FCFA</div>
   <p><b id="pcs">0</b> pièce(s) · 1 filleul validé = 1 pièce = 500 FCFA</p>
-  <button class="btn" id="wbtn">Demander un retrait</button><div class="msg" id="wmsg"></div></div>
+  <div id="wform">
+   <label>Pays de retrait</label>
+   <button type="button" class="sel" id="wcbtn"><span id="wcflag" style="font-size:22px"></span><span class="grow" id="wcname"></span><span class="mut" id="wcdial"></span><span class="mut">▾</span></button>
+   <label>Opérateur de retrait</label><div class="chips" id="wopchips"></div>
+   <label for="wnum">Numéro Mobile Money</label>
+   <div class="phone"><span id="wpfx"></span><input id="wnum" type="tel" inputmode="tel"></div>
+   <button class="btn" id="wbtn">Demander un retrait</button><div class="msg" id="wmsg"></div>
+  </div></div>
  <div class="card"><h2>Simulateur de gains</h2><label for="sim">Nombre de filleuls : <b id="simn">10</b></label>
   <input id="sim" type="range" min="1" max="200" value="10"><div class="big" id="simv">5 000 FCFA</div><p>500 FCFA par filleul qui paie 1 000 FCFA.</p></div>
  <div class="card"><h2>Historique</h2><div id="hist"></div></div>
@@ -202,7 +209,7 @@ $("copy").onclick=async()=>{
 };
 
 /* ---- Paiement (même parcours que MeGo Shop) ---- */
-let cid="bj",curOp="",sandbox=false,polling=0;
+let cid="bj",curOp="",sandbox=false,polling=0,sheetMode="p",wid="bj",wOp="";
 const cur=()=>COUNTRIES.find(c=>c.id===cid)||COUNTRIES[0];
 const opList=()=>sandbox?[...cur().ops,["Momo Test","momo_test"]]:cur().ops;
 function frError(msg){
@@ -224,13 +231,23 @@ function drawPay(){
  $("sbhint").style.display=sandbox?"block":"none";
  $("opchips").innerHTML=opList().map(([l,m])=>`<button type="button" class="chip${curOp===m?" on":""}" data-op="${m}">${l}</button>`).join("");
 }
+const wcur=()=>COUNTRIES.find(c=>c.id===wid)||COUNTRIES[0];
+function drawW(){
+ const c=wcur();
+ $("wcflag").textContent=c.flag;$("wcname").textContent=c.name;$("wcdial").textContent="+"+c.dial;
+ $("wpfx").textContent=c.flag+" +"+c.dial;$("wnum").placeholder=c.ph;
+ $("wopchips").innerHTML=c.ops.map(([l,m])=>`<button type="button" class="chip${wOp===m?" on":""}" data-wop="${m}">${l}</button>`).join("");
+}
 function drawList(){
  $("clist").innerHTML=COUNTRIES.map(c=>`<div class="ci${c.id===cid?" on":""}" data-c="${c.id}"><span style="font-size:24px">${c.flag}</span><div style="flex:1"><b>${c.name}</b><small>${c.ops.map(o=>o[0]).join(", ")}</small></div><span class="mut">+${c.dial}</span>${c.id===cid?'<b style="color:#16A34A">✓</b>':""}</div>`).join("");
 }
-$("cbtn").onclick=()=>{drawList();$("sheet").classList.add("on")};
+$("cbtn").onclick=()=>{sheetMode="p";drawList();$("sheet").classList.add("on")};
+$("wcbtn").onclick=()=>{sheetMode="w";drawList();$("sheet").classList.add("on")};
 $("sheet").onclick=e=>{if(e.target===$("sheet"))$("sheet").classList.remove("on")};
+$("wopchips").onclick=e=>{const t=e.target.closest("[data-wop]");if(!t)return;wOp=t.dataset.wop;drawW()};
 $("clist").onclick=e=>{
  const t=e.target.closest("[data-c]");if(!t)return;
+ if(sheetMode==="w"){wid=t.dataset.c;const wc=wcur();wOp=wc.ops.length===1?wc.ops[0][1]:"";drawW();$("sheet").classList.remove("on");return}
  cid=t.dataset.c;const c=cur();
  curOp=c.ops.length===1&&!sandbox?c.ops[0][1]:"";
  $("dphone").value="";perr("");$("sheet").classList.remove("on");drawPay();
@@ -274,16 +291,19 @@ fetch("/api/pay").then(r=>r.json()).then(d=>{sandbox=!!d.sandbox;drawPay()}).cat
 $("wbtn").onclick=async()=>{
  const c=coins();
  if(c<1)return say("wmsg","Il faut au moins 1 pièce (500 FCFA) pour demander un retrait.");
- if(!S.momo)return say("wmsg","Renseigne ton numéro Mobile Money dans l'onglet Profil.");
- if(/celtiis/i.test(S.op))return say("wmsg","Les retraits vers Celtiis ne sont pas disponibles : choisis MTN ou Moov dans l'onglet Profil.");
+ const wc=wcur();
+ if(!wOp)return say("wmsg","Choisis ton opérateur de retrait.");
+ const num=$("wnum").value.replace(/\D/g,"");
+ if(num.length<6)return say("wmsg","Renseigne ton numéro Mobile Money.");
  $("wbtn").disabled=true;
  try{
-  const r=await API.wallet("withdraw",{coins:c,operator:S.op,number:S.momo});
+  const r=await API.wallet("withdraw",{coins:c,country:wid,operator:wOp,number:num});
   S.avail=r.available;S.wrefs=r.refs||[];S.wouts=r.outs||[];save();render();
-  say("wmsg","Demande enregistrée : "+fmt(c*CONFIG.COIN)+" vers "+S.op+".");
+  const lbl=(wc.ops.find(o=>o[1]===wOp)||[wOp])[0];
+  say("wmsg","Retrait de "+fmt(c*CONFIG.COIN)+" envoyé vers "+lbl+" ("+wc.name+"). Tu recevras le transfert sur ton téléphone.");
  }catch(e){say("wmsg",frError(e.message))}
  $("wbtn").disabled=false;
 };
-sim();render();drawPay();loadWallet();
+sim();render();drawPay();drawW();loadWallet();
 if(q)go("formation");
 </script></body></html>

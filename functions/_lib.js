@@ -83,6 +83,61 @@ export async function feexStatus(env, reference) {
   return { status: String((d && d.status) || "UNKNOWN").toUpperCase(), amount };
 }
 
+// ---- Payouts (retraits) : memes pays/operateurs que les paiements ----
+// Cle = code operateur envoye par l'application ; valeur = chemin FeexPay + network.
+const PAYOUTS = {
+  bj: { mtn_open: { path: "transfer/global", network: "MTN" }, moov: { path: "transfer/global", network: "MOOV" }, sbin: { path: "celtiis_bj" } },
+  tg: { moov_tg: { path: "togo", network: "MOOV TG" }, togocel: { path: "togo", network: "TOGOCOM TG" } },
+  ci: { mtn_ci: { path: "mtn_ci" }, moov_ci: { path: "moov_ci" }, wave_ci: { path: "wave_ci" }, orange_ci: { path: "orange_ci" } },
+  sn: { free_sn: { path: "free_sn" }, orange_sn: { path: "orange_sn" }, wave_sn: { path: "wave_sn" } },
+  bf: { moov_bf: { path: "moov_bf" }, orange_bf: { path: "orange_bf" }, wave_bf: { path: "wave_bf" } },
+  cg: { mtn_cg: { path: "mtn_cg" } },
+};
+export function payoutRoute(country, operator) {
+  const c = PAYOUTS[country];
+  if (!c) return null;
+  return c[operator] || null;
+}
+// Envoie un payout a FeexPay. Renvoie { reference } ou leve une erreur lisible.
+export async function feexPayout(env, { amount, phone, country, operator, motif }) {
+  const route = payoutRoute(country, operator);
+  if (!route) throw new Error("Operateur de retrait non disponible");
+  const number = depositPhone(country, phone);
+  if (!number) throw new Error("Numero de telephone invalide");
+  const body = {
+    shop: env.FEEXPAY_SHOP_ID,
+    amount: Math.round(amount),
+    phoneNumber: number,
+    motif: String(motif || "Retrait").slice(0, 40),
+  };
+  if (route.network) body.network = route.network;
+  const res = await fetch(`${feexBase(env)}/api/payouts/public/${route.path}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.FEEXPAY_API_KEY}`,
+      "Content-Type": "application/json",
+      "Idempotency-Key": crypto.randomUUID(),
+    },
+    body: JSON.stringify(body),
+  });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = (d && (d.message || d.error)) || `Erreur FeexPay (${res.status})`;
+    throw new Error(String(msg));
+  }
+  const reference = d && (d.payout_reference || d.reference || (d.data && d.data.reference));
+  if (!reference) throw new Error("Reference de retrait introuvable");
+  return { reference: String(reference), status: String((d && d.status) || "PENDING").toUpperCase() };
+}
+// Statut d'un payout : SUCCESSFUL / PENDING / FAILED / CANCELLED.
+export async function feexPayoutStatus(env, reference) {
+  const r = await fetch(`${feexBase(env)}/api/payouts/status/public/${encodeURIComponent(reference)}`, {
+    headers: { Authorization: `Bearer ${env.FEEXPAY_API_KEY}` },
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) return { status: "UNKNOWN" };
+  return { status: String((d && d.status) || "UNKNOWN").toUpperCase() };
+}
 export async function sb(env, path, { method = "GET", body, prefer } = {}) {
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   const r = await fetch(String(env.SUPABASE_URL).replace(/\/$/, "") + path, {
