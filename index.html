@@ -14,7 +14,7 @@ p{color:var(--mut);margin:.4em 0}
 .hero{background:linear-gradient(135deg,var(--b),var(--b2));color:#fff;border:0}.hero p{color:#DBEAFE}
 .price{font-size:2rem;font-weight:800}
 .btn{display:block;width:100%;border:0;border-radius:12px;background:var(--b2);color:#fff;font:600 1rem inherit;font-family:inherit;padding:14px;cursor:pointer;text-align:center}
-.btn:active{background:var(--b)}.btn.w{background:#fff;color:var(--b)}.btn.o{background:#fff;color:var(--b);border:1px solid var(--b2)}.btn[disabled]{opacity:.5}
+.btn:active{background:var(--b)}.btn.w{background:#fff;color:var(--b)}.btn.o{background:#fff;color:var(--b);border:1px solid var(--b2)}.btn[disabled]{opacity:.5}.btn.round{border-radius:999px;font-weight:800;margin-top:12px}
 ul.c{list-style:none;padding:0;margin:8px 0}ul.c li{padding:6px 0 6px 26px;position:relative;color:var(--mut)}ul.c li::before{content:"✓";position:absolute;left:0;color:var(--b2);font-weight:700}
 label{display:block;font-size:.85rem;font-weight:600;margin:12px 0 4px}
 input,select{width:100%;padding:12px;border:1px solid var(--bd);border-radius:10px;font:inherit;background:#fff;color:var(--tx)}
@@ -24,6 +24,19 @@ input:focus,select:focus{outline:2px solid var(--b2);border-color:transparent}
 .pill{font-size:.75rem;padding:2px 8px;border-radius:99px;background:#DBEAFE;color:var(--b)}
 .hist{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--bd);color:var(--mut);font-size:.9rem}
 .msg{margin-top:10px;padding:10px;border-radius:10px;background:#EFF6FF;color:var(--b);font-size:.9rem;display:none}
+.amt{background:#1A2433;color:#fff;border-radius:16px;padding:14px 16px;margin:6px 0 4px}.amt span{font-size:.75rem}.amt b{display:block;font-size:1.7rem}
+.sel{display:flex;align-items:center;gap:10px;width:100%;border:1px solid var(--bd);background:#fff;border-radius:12px;padding:12px;font:inherit;color:var(--tx);cursor:pointer;text-align:left}
+.grow{flex:1;font-weight:600}.mut{color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{border:1px solid var(--bd);background:#fff;border-radius:12px;padding:12px 16px;font:700 .85rem inherit;font-family:inherit;color:var(--tx);cursor:pointer}.chip.on{background:var(--b2);border-color:var(--b2);color:#fff}
+.phone{display:flex;align-items:center;border:1px solid var(--bd);border-radius:12px;background:#fff}.phone span{padding:0 12px;font-weight:600;white-space:nowrap}.phone input{border:0;flex:1;min-width:0}.phone input:focus{outline:none}
+.hint{font-size:.72rem}.note{text-align:center;font-size:.72rem}.err{color:#DC2626;font-size:.85rem;margin-top:8px}
+.wait{display:none;background:#FEF3C7;border-radius:12px;padding:12px;margin-top:12px}.wait p{font-size:.85rem}
+.spin{width:22px;height:22px;border:3px solid #BFDBFE;border-top-color:var(--b2);border-radius:50%;animation:s 1s linear infinite;margin:8px 0}@keyframes s{to{transform:rotate(360deg)}}
+.lnk{background:none;border:0;color:var(--mut);font:600 .8rem inherit;font-family:inherit;padding:8px 0;cursor:pointer;display:block;margin:6px auto 0}
+.sheet{position:fixed;inset:0;z-index:20;display:none;align-items:flex-end;background:rgba(0,0,0,.45)}.sheet.on{display:flex}
+.panel{background:#fff;width:100%;max-height:75%;overflow:auto;border-radius:24px 24px 0 0;padding:12px 16px calc(28px + env(safe-area-inset-bottom,0px))}
+.grab{width:40px;height:4px;border-radius:2px;background:#D1D5DB;margin:0 auto 12px}
+.ci{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;cursor:pointer;margin-bottom:4px}.ci.on{background:#DBEAFE}.ci b{display:block}.ci small{color:var(--mut)}
 nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--bd);display:flex;padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
 nav button{flex:1;border:0;background:none;padding:8px 2px 6px;color:var(--mut);font:600 .72rem inherit;font-family:inherit;cursor:pointer}
 nav button svg{display:block;margin:0 auto 2px;width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -65,16 +78,34 @@ section{display:none}section.on{display:block}
  <div class="card"><h2>Mon profil</h2>
   <label for="pseudo">Nom / pseudo</label><input id="pseudo" placeholder="Ex : Jean">
   <label for="code">Mon code parrain</label><input id="code" readonly>
-  <label for="op">Opérateur Mobile Money</label><select id="op"><option>MTN MoMo</option><option>Moov Money</option><option>Celtiis</option></select>
-  <label for="momo">Numéro Mobile Money</label><input id="momo" type="tel" inputmode="tel" placeholder="01 XX XX XX XX">
+  <label for="op">Opérateur Mobile Money (retraits)</label><select id="op"><option>MTN MoMo</option><option>Moov Money</option><option>Celtiis</option></select>
+  <label for="momo">Numéro Mobile Money (retraits)</label><input id="momo" type="tel" inputmode="tel" placeholder="01 XX XX XX XX">
   <button class="btn" id="save" style="margin-top:14px">Enregistrer</button><div class="msg" id="pmsg"></div></div>
  <div class="card"><h2>Mon lien d'invitation</h2><input id="link" readonly>
   <button class="btn o" id="copy" style="margin-top:10px">Copier le lien</button><div class="msg" id="cmsg"></div></div>
- <div class="card" id="pay"><h2>Accès à la formation</h2><p>1 000 FCFA · paiement unique</p>
-  <label for="ref">Code parrain (facultatif)</label><input id="ref" placeholder="Code de ton parrain">
-  <button class="btn" id="paybtn" style="margin-top:14px">Payer 1 000 FCFA</button><div class="msg" id="paymsg"></div></div>
+ <div class="card" id="pay"><h2>Accès à la formation</h2>
+  <div class="amt"><span>Montant à payer</span><b>1 000 FCFA</b></div>
+  <div id="payform">
+   <label>Ton pays</label>
+   <button type="button" class="sel" id="cbtn"><span id="cflag" style="font-size:22px"></span><span class="grow" id="cname"></span><span class="mut" id="cdial"></span><span class="mut">▾</span></button>
+   <label>Ton opérateur</label><div class="chips" id="opchips"></div>
+   <label for="dphone">Ton numéro Mobile Money</label>
+   <div class="phone"><span id="pfx"></span><input id="dphone" type="tel" inputmode="tel"></div>
+   <p class="hint" id="sbhint" style="display:none">Mode test : choisis « Momo Test » et un numéro de test (ex : 64000001).</p>
+   <label for="ref">Code parrain (facultatif)</label><input id="ref" placeholder="Code de ton parrain">
+   <div class="err" id="perr"></div>
+   <button class="btn round" id="paybtn">PAYER 1 000 FCFA</button>
+   <p class="note">Tu recevras une demande sur ton téléphone : valide-la avec ton code Mobile Money. Paiement sécurisé.</p>
+  </div>
+  <div class="wait" id="wait"><b>Valide le paiement sur ton téléphone</b>
+   <p>Une demande Mobile Money de 1 000 FCFA t'a été envoyée. Dès qu'elle est validée, ton accès s'active tout seul.</p>
+   <div class="spin"></div><button class="lnk" id="cancelwait">Annuler l'attente</button></div>
+  <div class="msg" id="paymsg"></div>
+ </div>
 </section>
 </main>
+
+<div class="sheet" id="sheet"><div class="panel"><div class="grab"></div><h3 style="margin-bottom:8px">Choisis ton pays</h3><div id="clist"></div></div></div>
 
 <nav>
  <button data-go="accueil" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
@@ -84,11 +115,19 @@ section{display:none}section.on{display:block}
 </nav>
 
 <script>
-/* Paiement : /api/pay (demande Feexpay) et /api/verify (suivi + webhook) = functions/ du dépôt.
-   Le serveur confirme auprès de Feexpay puis le trigger SQL active l'accès et crédite le parrain. */
-const CONFIG={SUPABASE_URL:"",SUPABASE_ANON_KEY:"",PRICE:1000,COIN:500};
+/* Paiement : /api/pay (demande FeexPay) et /api/verify (suivi + webhook) = functions/ du dépôt.
+   Pays et opérateurs identiques à MeGo Shop. Le serveur confirme auprès de FeexPay, puis le trigger SQL
+   active l'accès et crédite le parrain. */
+const CONFIG={PRICE:1000,COIN:500};
 const KEY="fa_state_v1";
-const OPS={"MTN MoMo":"mtn_open","Moov Money":"moov","Celtiis":"sbin"};
+const COUNTRIES=[
+ {id:"bj",flag:"🇧🇯",name:"Bénin",dial:"229",len:10,ph:"01XXXXXXXX",ops:[["MTN","mtn_open"],["MOOV","moov"],["CELTIIS","sbin"]]},
+ {id:"ci",flag:"🇨🇮",name:"Côte d'Ivoire",dial:"225",len:10,ph:"0512345678",ops:[["MTN","mtn_ci"]]},
+ {id:"tg",flag:"🇹🇬",name:"Togo",dial:"228",len:8,ph:"90123456",ops:[["MOOV","moov_tg"],["Togocom","togocel"]]},
+ {id:"sn",flag:"🇸🇳",name:"Sénégal",dial:"221",len:9,ph:"761234567",ops:[["Free","free_sn"]]},
+ {id:"bf",flag:"🇧🇫",name:"Burkina Faso",dial:"226",len:8,ph:"60123456",ops:[["Moov","moov_bf"]]},
+ {id:"cg",flag:"🇨🇬",name:"Congo Brazzaville",dial:"242",len:9,ph:"061234567",ops:[["MTN","mtn_cg"]]}
+];
 const S=Object.assign({pseudo:"",code:"",momo:"",op:"MTN MoMo",ref:"",paid:false,refs:[],out:[],payments:[]},load());
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -126,7 +165,7 @@ function render(){
  $("hist").innerHTML=h.length?h.join(""):"<p>Aucun parrainage validé pour l'instant. Partage ton lien depuis l'onglet Profil.</p>";
  $("pseudo").value=S.pseudo;$("code").value=S.code;$("momo").value=S.momo;$("op").value=S.op;$("ref").value=S.ref;
  $("link").value=location.origin+location.pathname+"?ref="+S.code;
- $("paybtn").disabled=S.paid;$("paybtn").textContent=S.paid?"Accès activé ✓":"Payer 1 000 FCFA";
+ $("paybtn").disabled=S.paid;$("paybtn").textContent=S.paid?"ACCÈS ACTIVÉ ✓":"PAYER 1 000 FCFA";
 }
 function sim(){const n=+$("sim").value;$("simn").textContent=n;$("simv").textContent=fmt(n*CONFIG.COIN)}
 $("sim").oninput=sim;
@@ -139,19 +178,75 @@ $("copy").onclick=async()=>{
  try{await navigator.clipboard.writeText(v);say("cmsg","Lien copié.")}
  catch(e){$("link").select();$("link").setSelectionRange(0,999);say("cmsg","Sélectionné : appuie sur Copier dans le menu.")}
 };
-$("paybtn").onclick=async()=>{
- const ref=$("ref").value.trim().toUpperCase();
- if(ref&&ref===S.code){return say("paymsg","Tu ne peux pas utiliser ton propre code.")}
- S.ref=ref;S.op=$("op").value;S.momo=$("momo").value.trim();S.pseudo=$("pseudo").value.trim();save();
- if(!S.momo)return say("paymsg","Renseigne ton numéro Mobile Money dans la carte Profil.");
- $("paybtn").disabled=true;say("paymsg","Demande envoyée : valide le paiement sur ton téléphone.");
- try{
-  let r=await API.pay({code:S.code,pseudo:S.pseudo,referrer_code:ref,phone:S.momo,operator:OPS[S.op]});
-  for(let i=0;r.status==="pending"&&r.reference&&i<45;i++){await new Promise(x=>setTimeout(x,4000));r=await API.status(r.reference)}
-  if(r.status==="approved"){S.paid=true;save();render();say("paymsg","Paiement confirmé. Accès activé.")}
-  else{$("paybtn").disabled=false;say("paymsg",r.status==="failed"?"Paiement échoué ou refusé. Vérifie ton solde et réessaie.":"Toujours en attente : réessaie dans un instant.")}
- }catch(e){$("paybtn").disabled=false;say("paymsg",e.message)}
+
+/* ---- Paiement (même parcours que MeGo Shop) ---- */
+let cid="bj",curOp="",sandbox=false,polling=0;
+const cur=()=>COUNTRIES.find(c=>c.id===cid)||COUNTRIES[0];
+const opList=()=>sandbox?[...cur().ops,["Momo Test","momo_test"]]:cur().ops;
+function frError(msg){
+ let m=String(msg||"").trim();if(!m)return "";
+ m=m.replace(/feex ?pay/gi,"le service de paiement");
+ const l=m.toLowerCase();
+ if(/insufficient|not enough (balance|funds)|low balance/.test(l))return "Solde insuffisant";
+ if(/invalid (phone|number|msisdn)|wrong number/.test(l))return "Numéro Mobile Money invalide";
+ if(/time ?out|timed out|expired/.test(l))return "Délai dépassé : la demande a expiré";
+ if(/cancel/.test(l))return "Demande annulée";
+ if(/declin|reject|denied|not allowed|unauthori[sz]ed/.test(l))return "Demande refusée par l'opérateur";
+ return m.charAt(0).toUpperCase()+m.slice(1);
+}
+const perr=t=>{$("perr").textContent=t||""};
+function drawPay(){
+ const c=cur();
+ $("cflag").textContent=c.flag;$("cname").textContent=c.name;$("cdial").textContent="+"+c.dial;
+ $("pfx").textContent=c.flag+" +"+c.dial;$("dphone").placeholder=c.ph;
+ $("sbhint").style.display=sandbox?"block":"none";
+ $("opchips").innerHTML=opList().map(([l,m])=>`<button type="button" class="chip${curOp===m?" on":""}" data-op="${m}">${l}</button>`).join("");
+}
+function drawList(){
+ $("clist").innerHTML=COUNTRIES.map(c=>`<div class="ci${c.id===cid?" on":""}" data-c="${c.id}"><span style="font-size:24px">${c.flag}</span><div style="flex:1"><b>${c.name}</b><small>${c.ops.map(o=>o[0]).join(", ")}</small></div><span class="mut">+${c.dial}</span>${c.id===cid?'<b style="color:#16A34A">✓</b>':""}</div>`).join("");
+}
+$("cbtn").onclick=()=>{drawList();$("sheet").classList.add("on")};
+$("sheet").onclick=e=>{if(e.target===$("sheet"))$("sheet").classList.remove("on")};
+$("clist").onclick=e=>{
+ const t=e.target.closest("[data-c]");if(!t)return;
+ cid=t.dataset.c;const c=cur();
+ curOp=c.ops.length===1&&!sandbox?c.ops[0][1]:"";
+ $("dphone").value="";perr("");$("sheet").classList.remove("on");drawPay();
 };
+$("opchips").onclick=e=>{const t=e.target.closest("[data-op]");if(!t)return;curOp=t.dataset.op;perr("");drawPay()};
+function stopWait(){polling++;$("wait").style.display="none";$("payform").style.display="block"}
+async function follow(ref){
+ const id=++polling,t0=Date.now();
+ while(id===polling){
+  await new Promise(x=>setTimeout(x,4000));
+  if(id!==polling)return;
+  let r={};try{r=await API.status(ref)}catch(e){}
+  if(id!==polling)return;
+  if(r.status==="approved"){stopWait();S.paid=true;save();render();say("paymsg","Paiement reçu : accès activé.");return}
+  if(r.status==="failed"){stopWait();perr("Paiement refusé par l'opérateur (solde insuffisant ou demande rejetée).");return}
+  if(Date.now()-t0>180000){stopWait();perr("Aucune confirmation reçue sur ton téléphone (délai de 3 min dépassé). Vérifie que tu as validé la demande Mobile Money, puis relance le paiement.");return}
+ }
+}
+$("paybtn").onclick=async()=>{
+ perr("");$("paymsg").style.display="none";
+ const ref=$("ref").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,12);
+ if(ref&&ref===S.code)return perr("Tu ne peux pas utiliser ton propre code.");
+ const c=cur();let p=$("dphone").value.replace(/\D/g,"");
+ if(p.startsWith(c.dial)&&p.length>c.len)p=p.slice(c.dial.length);
+ if(!curOp)return perr("Choisis ton opérateur");
+ if(p.length!==c.len)return perr("Le numéro doit avoir "+c.len+" chiffres (ex : "+c.ph+")");
+ S.ref=ref;S.pseudo=$("pseudo").value.trim().slice(0,30);save();
+ $("paybtn").disabled=true;
+ try{
+  const r=await API.pay({code:S.code,pseudo:S.pseudo,referrer_code:ref,country:cid,operator:curOp,phone:p});
+  if(r.status==="approved"){S.paid=true;save();say("paymsg","Accès activé.")}
+  else{$("payform").style.display="none";$("wait").style.display="block";follow(r.reference)}
+ }catch(e){perr(frError(e.message))}
+ render();
+};
+$("cancelwait").onclick=()=>{stopWait();say("paymsg","Attente annulée. Tu peux relancer le paiement quand tu veux.")};
+fetch("/api/pay").then(r=>r.json()).then(d=>{sandbox=!!d.sandbox;drawPay()}).catch(()=>{});
+
 $("wbtn").onclick=async()=>{
  const c=coins();
  if(c<1)return say("wmsg","Il faut au moins 1 pièce (500 FCFA) pour demander un retrait.");
@@ -160,6 +255,6 @@ $("wbtn").onclick=async()=>{
  S.out.push({coins:c,op:S.op,date:new Date().toLocaleDateString("fr-FR"),status:r.status});save();render();
  say("wmsg","Demande envoyée : "+fmt(c*CONFIG.COIN)+" vers "+S.op+".")
 };
-sim();render();
+sim();render();drawPay();
 if(q)go("profil");
 </script></body></html>

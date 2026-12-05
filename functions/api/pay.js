@@ -1,8 +1,13 @@
-import { json, clean, configured, feexPush, sb } from "../_lib.js";
+import { json, clean, configured, isSandbox, feexPush, sb } from "../_lib.js";
 
 const PRICE = 1000;
 
-// POST /api/pay { code, pseudo, referrer_code, phone, operator } : demande de paiement Mobile Money de 1 000 FCFA.
+// GET /api/pay : indique a l'application si on est en mode test (option "Momo Test").
+export async function onRequestGet({ env }) {
+  return json({ sandbox: isSandbox(env) });
+}
+
+// POST /api/pay { code, pseudo, referrer_code, country, operator, phone } : demande de paiement Mobile Money de 1 000 FCFA.
 export async function onRequestPost({ request, env }) {
   try {
     if (!configured(env)) return json({ error: "Paiement non configure" }, 500);
@@ -29,7 +34,8 @@ export async function onRequestPost({ request, env }) {
     if (p.paid) return json({ status: "approved" });
 
     const reference = await feexPush(env, {
-      amount: PRICE, phone: b.phone, operator: b.operator, description: "Formation AdSense", callbackInfo: code,
+      amount: PRICE, phone: b.phone, country: String(b.country || ""), operator: String(b.operator || ""),
+      description: "Formation AdSense", callbackInfo: code,
     });
     await sb(env, "/rest/v1/payments", {
       method: "POST",

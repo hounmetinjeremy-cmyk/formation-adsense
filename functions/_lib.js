@@ -8,22 +8,44 @@ export const clean = (v) => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, 
 export const configured = (env) =>
   ["FEEXPAY_API_KEY", "FEEXPAY_SHOP_ID", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"].every((k) => env[k]);
 
-const feexBase = (env) => (env.FEEXPAY_MODE === "live" ? "https://api-v2.feexpay.me" : "https://sandbox-api.feexpay.me");
-const CHANNEL = { mtn_open: "mtn", moov: "moov", sbin: "celtiis_bj" };
+export const isSandbox = (env) => env.FEEXPAY_MODE !== "live";
+const feexBase = (env) => (isSandbox(env) ? "https://sandbox-api.feexpay.me" : "https://api-v2.feexpay.me");
 
-// Benin : 229 + 01 + 8 chiffres
-function phoneBj(raw) {
-  let d = String(raw || "").replace(/\D/g, "");
-  if (d.startsWith("229") && d.length > 10) d = d.slice(3);
-  if (d.length === 8) d = "01" + d;
-  return /^01\d{8}$/.test(d) ? "229" + d : null;
+// Memes pays et operateurs que MeGo Shop (nom envoye par l'application -> canal FeexPay).
+const COUNTRIES = {
+  bj: { dial: "229", len: 10, ops: { mtn_open: "mtn", moov: "moov", sbin: "celtiis_bj" } },
+  tg: { dial: "228", len: 8, ops: { moov_tg: "moov_tg", togocel: "togocom_tg" } },
+  ci: { dial: "225", len: 10, ops: { mtn_ci: "mtn_ci" } },
+  sn: { dial: "221", len: 9, ops: { free_sn: "free_sn" } },
+  bf: { dial: "226", len: 8, ops: { moov_bf: "moov_bf" } },
+  cg: { dial: "242", len: 9, ops: { mtn_cg: "mtn_cg" } },
+};
+
+// "momo_test" (numero de test) n'existe qu'en sandbox : refuse en production.
+function depositChannel(env, country, operator) {
+  const c = COUNTRIES[country];
+  if (!c) return null;
+  if (operator === "momo_test") return isSandbox(env) ? "mtn" : null;
+  return c.ops[operator] || null;
 }
 
-export async function feexPush(env, { amount, phone, operator, description, callbackInfo }) {
-  const channel = CHANNEL[operator];
+// Indicatif + numero local ; null si le numero est invalide.
+function depositPhone(country, raw) {
+  const c = COUNTRIES[country];
+  if (!c) return null;
+  let d = String(raw || "").replace(/\D/g, "");
+  if (d.startsWith(c.dial) && d.length > c.len) d = d.slice(c.dial.length);
+  if (country === "bj" && d.length === 8) d = "01" + d;
+  if (d.length !== c.len) return null;
+  if (country === "bj" && !/^01\d{8}$/.test(d)) return null;
+  return c.dial + d;
+}
+
+export async function feexPush(env, { amount, phone, country, operator, description, callbackInfo }) {
+  const channel = depositChannel(env, country, operator);
   if (!channel) throw new Error("Operateur non disponible");
-  const number = phoneBj(phone);
-  if (!number) throw new Error("Numero Mobile Money invalide (format 01 XX XX XX XX)");
+  const number = depositPhone(country, phone);
+  if (!number) throw new Error("Numero de telephone invalide");
   const res = await fetch(`${feexBase(env)}/api/transactions/public/requesttopay/${channel}`, {
     method: "POST",
     headers: {
@@ -44,9 +66,9 @@ export async function feexPush(env, { amount, phone, operator, description, call
   const text = await res.text();
   let d = {};
   try { d = text.trim() ? JSON.parse(text) : {}; } catch {}
-  if (!res.ok) throw new Error(d.message || d.error || `Feexpay [${res.status}]`);
+  if (!res.ok) throw new Error(d.message || d.error || `FeexPay [${res.status}] ${text.trim().slice(0, 200)}`);
   if (String(d.status || "").toUpperCase() === "FAILED") throw new Error(d.reason || d.message || "Paiement refuse");
-  if (!d.reference) throw new Error("Reference Feexpay introuvable");
+  if (!d.reference) throw new Error("Reference FeexPay introuvable");
   return String(d.reference);
 }
 
