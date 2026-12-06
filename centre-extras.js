@@ -1,4 +1,4 @@
-/* Ajouts au chat du centre de formation : défilement, liens cliquables, réactions (emojis) sous les messages du coach. */
+/* Ajouts au chat du centre de formation : défilement, textes à copier, liens cliquables, réactions (emojis). */
 (function () {
   var f = document.getElementById("feed");
   if (!f) return;
@@ -17,6 +17,51 @@
     f.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
   }
 
+  /* Copier dans le presse-papiers (avec solution de secours). */
+  function copy(t) {
+    function fb() {
+      var a = document.createElement("textarea");
+      a.value = t; a.style.cssText = "position:fixed;opacity:0";
+      document.body.appendChild(a); a.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      a.remove();
+      return Promise.resolve();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).catch(fb);
+    return fb();
+  }
+
+  /* Texte à copier : ⟦TEXTE|Titre⟧ … ⟦/TEXTE⟧ devient une carte avec un bouton Copier. */
+  function card(title, body) {
+    var d = document.createElement("div");
+    d.style.cssText = "margin-top:10px;background:#fff;border:1px solid #CBD5E1;border-radius:14px;overflow:hidden";
+    var h = document.createElement("div");
+    h.textContent = title;
+    h.style.cssText = "padding:9px 12px;font-weight:700;font-size:.85rem;background:#EFF6FF;color:#1D4ED8";
+    var b = document.createElement("div");
+    b.textContent = body;
+    b.style.cssText = "padding:10px 12px;font-size:.85rem;white-space:pre-wrap;max-height:180px;overflow:auto";
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.textContent = "📋 Copier le texte";
+    btn.style.cssText = "display:block;width:100%;border:0;border-top:1px solid #E2E8F0;background:#2563EB;color:#fff;font-weight:700;padding:12px;font-size:.95rem;cursor:pointer";
+    btn.onclick = function () {
+      copy(body).then(function () {
+        btn.textContent = "Copié ✅";
+        setTimeout(function () { btn.textContent = "📋 Copier le texte"; }, 2500);
+      });
+    };
+    d.appendChild(h); d.appendChild(b); d.appendChild(btn);
+    return d;
+  }
+  function cards(n) {
+    var t = n.textContent;
+    if (t.indexOf("⟦TEXTE|") < 0) return;
+    var head = t.split("⟦TEXTE|")[0].trim(), m, list = [], r2 = /⟦TEXTE\|([^⟧]*)⟧\n?([\s\S]*?)⟦\/TEXTE⟧/g;
+    while ((m = r2.exec(t))) list.push([m[1], m[2].trim()]);
+    n.textContent = head;
+    list.forEach(function (c) { n.appendChild(card(c[0], c[1])); });
+  }
+
   function lk(n) {
     if (n.nodeType === 3) {
       var t = n.nodeValue, m, i = 0, fr = document.createDocumentFragment();
@@ -33,7 +78,7 @@
       }
       fr.appendChild(document.createTextNode(t.slice(i)));
       n.parentNode.replaceChild(fr, n);
-    } else if (n.nodeType === 1 && n.tagName !== "A") {
+    } else if (n.nodeType === 1 && n.tagName !== "A" && n.tagName !== "BUTTON") {
       Array.prototype.slice.call(n.childNodes).forEach(lk);
     }
   }
@@ -80,7 +125,7 @@
     if (n.nodeType !== 1 || !n.classList.contains("msg")) return;
     if (n.classList.contains("u")) { bottom(); return; }          // message envoyé : on descend
     if (n.id === "typing") { waiting = true; bottom(); return; }   // le coach écrit…
-    lk(n); bar(n);
+    cards(n); lk(n); bar(n);
     if (waiting) {                                                 // réponse du coach : on l’affiche depuis son début
       waiting = false;
       setTimeout(function () { top(n); }, 30);

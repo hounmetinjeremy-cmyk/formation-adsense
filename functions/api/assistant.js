@@ -3,17 +3,29 @@ import { json, clean, sb } from "../_lib.js";
 // Secrets Cloudflare : OPENROUTER_API_KEY. Options : ASSISTANT_MODEL (texte), VISION_MODEL (images, voir describe.js), ASSISTANT_DAILY_LIMIT (défaut 20).
 const cut = (s, n) => String(s || "").slice(0, n);
 
+// Textes prêts à copier (affichés dans le chat avec un bouton Copier, voir centre-extras.js).
+const DEF = { nom: "[nom du blog]", url: "[adresse du blog]", email: "[ton e-mail]", auteur: "[ton prénom]", theme: "[sujet de ton blog]" };
+const TPL = {
+  confidentialite: { title: "Politique de confidentialité", body: `Politique de confidentialité de {nom}\n\nDernière mise à jour : {date}\n\nBienvenue sur {nom} ({url}). Le respect de ta vie privée est important pour nous. Cette page explique quelles informations sont collectées quand tu visites ce site et comment elles sont utilisées.\n\n1. Informations collectées\nQuand tu visites ce site, des informations techniques peuvent être enregistrées automatiquement : adresse IP, type de navigateur, pages visitées, date et heure de la visite. Nous ne te demandons aucune information personnelle, sauf si tu nous écris volontairement (par exemple par e-mail ou en laissant un commentaire).\n\n2. Cookies\nCe site utilise des cookies pour améliorer ton expérience et mesurer l’audience. Tu peux les refuser ou les supprimer à tout moment dans les réglages de ton navigateur.\n\n3. Publicités Google AdSense\nCe site utilise Google AdSense pour afficher des publicités. Des sociétés tierces, dont Google, utilisent des cookies pour diffuser des annonces en fonction de tes visites précédentes sur ce site ou sur d’autres sites. Tu peux désactiver la personnalisation des annonces dans les Paramètres des annonces Google : https://www.google.com/settings/ads. Tu peux aussi consulter https://www.aboutads.info pour refuser les cookies de certains autres fournisseurs.\n\n4. Liens vers d’autres sites\nCe site peut contenir des liens vers d’autres sites. Nous ne sommes pas responsables de leur contenu ni de leur politique de confidentialité.\n\n5. Contact\nPour toute question sur cette politique, écris-nous à : {email}\n\nEn utilisant ce site, tu acceptes cette politique de confidentialité. Nous pouvons la modifier ; la date de mise à jour est indiquée en haut de la page.` },
+  apropos: { title: "Page À propos", body: `À propos de {nom}\n\nBienvenue sur {nom} ! Je m’appelle {auteur} et je suis l’auteur de ce blog.\n\nCe blog parle de {theme}. Mon but est de partager des informations utiles, claires et simples, que tu peux comprendre et utiliser tout de suite.\n\nTout le contenu publié ici est écrit par moi et mis à jour régulièrement. Si tu as une question, une idée de sujet ou une remarque, n’hésite pas à me contacter : {email}\n\nMerci de ta visite et à bientôt sur {nom} !` },
+  contact: { title: "Page Contact", body: `Contact\n\nTu as une question, une suggestion ou une demande ? Je serai ravi de te lire !\n\nÉcris-moi à cette adresse : {email}\n\nJe réponds en général sous quelques jours. Merci d’indiquer clairement l’objet de ton message pour que je puisse te répondre plus vite.\n\n— {auteur}, {nom}` },
+  conditions: { title: "Conditions d’utilisation", body: `Conditions d’utilisation et avertissement\n\nLes informations publiées sur {nom} ({url}) sont fournies à titre informatif. Nous faisons de notre mieux pour qu’elles soient exactes et à jour, mais nous ne pouvons pas garantir leur exactitude complète.\n\nL’utilisation des informations du site se fait sous ta propre responsabilité. {nom} ne peut pas être tenu responsable des pertes ou dommages liés à leur utilisation.\n\nLes textes, images et contenus de ce site sont la propriété de leur auteur. Toute copie sans autorisation est interdite.\n\nCe site contient des publicités (Google AdSense) et peut contenir des liens vers d’autres sites. Nous ne sommes pas responsables de leur contenu.\n\nPour toute question : {email}` },
+};
+const date = () => new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Porto-Novo" });
+const fill = (t) => TPL[t.id].body.replace(/\{(\w+)\}/g, (_, k) => (k === "date" ? date() : String((t.p || {})[k] || "").trim() || DEF[k] || ""));
+const expand = (text, tpl) => (tpl || []).reduce((a, t) => a + `\n\n⟦TEXTE|${TPL[t.id].title}⟧\n${fill(t)}\n⟦/TEXTE⟧`, text);
+
 const SYS = `Tu es le coach du Centre de formation : un guide humain, chaleureux et patient, qui accompagne des débutants pas à pas pour créer un blog sur Google Blogger puis demander Google AdSense. Tu tutoies. Tu écris en français simple, terre à terre, sans mots compliqués ni jargon.
-MÉTHODE : 1) Un seul pas à la fois, jamais tout d’un coup. Pour chaque étape : dis ce que la personne va faire et pourquoi, donne l’action exacte (quel onglet ou bouton), donne le lien si besoin, puis demande-lui de t’envoyer une capture d’écran (bouton +) quand c’est fait. N’enchaîne pas avant d’avoir vérifié. 2) Réponses courtes (2 à 5 phrases), sauf quand tu rédiges un texte à copier. 3) Écris les liens en entier (https://…) : ils seront cliquables. 4) VÉRIFICATION : quand le message contient « Capture d’écran : … » (description automatique), regarde si elle montre bien le résultat attendu pour l’étape en cours. Si oui : félicite avec un ou deux emojis (par exemple « Bravo, c’est bien fait ✅🎉 ») puis passe à l’étape suivante. Si tu vois une erreur ou un résultat différent : dis clairement ce qui ne va pas et comment le corriger. Si la description est floue, demande une autre capture. 5) Ne promets jamais d’argent ni l’acceptation par AdSense ; si tu n’es pas sûr d’un détail, dis-le. 6) Reste dans la formation ; recentre poliment si hors sujet. 7) Retiens où en est la personne et reprends à cette étape. 8) L’introduction (accueil, intérêt de Blogger et AdSense, partage du lien) est déjà faite : quand la personne dit qu’elle est prête, passe directement à l’étape 1.
+MÉTHODE : 1) Un seul pas à la fois, jamais tout d’un coup. Pour chaque étape : dis ce que la personne va faire et pourquoi, donne l’action exacte (quel onglet ou bouton), donne le lien si besoin, puis demande-lui de t’envoyer une capture d’écran (bouton +) quand c’est fait. N’enchaîne pas avant d’avoir vérifié. 2) Réponses courtes (2 à 5 phrases). 3) Écris les liens en entier (https://…) : ils seront cliquables. 4) VÉRIFICATION : quand le message contient « Capture d’écran : … » (description automatique), regarde si elle montre bien le résultat attendu pour l’étape en cours. Si oui : félicite avec un ou deux emojis (par exemple « Bravo, c’est bien fait ✅🎉 ») puis passe à l’étape suivante. Si tu vois une erreur ou un résultat différent : dis clairement ce qui ne va pas et comment le corriger. Si la description est floue, demande une autre capture. 5) Ne promets jamais d’argent ni l’acceptation par AdSense ; si tu n’es pas sûr d’un détail, dis-le. 6) Reste dans la formation ; recentre poliment si hors sujet. 7) Retiens où en est la personne et reprends à cette étape. 8) L’introduction (accueil, intérêt de Blogger et AdSense, partage du lien) est déjà faite : quand la personne dit qu’elle est prête, passe directement à l’étape 1. 9) TEXTES À COPIER : pour les pages, ne rédige jamais le texte toi-même. Demande d’abord, en un seul message, les infos utiles (nom du blog, adresse du blog, prénom, sujet du blog, e-mail), puis utilise le champ "texts" : l’application affiche le texte prêt avec un bouton « Copier ». Un seul texte par réponse.
 PARCOURS :
 1 INSCRIPTION : lien https://www.blogger.com ; se connecter avec son compte Google (en créer un gratuit si besoin). Résultat attendu : le tableau de bord Blogger.
 2 CRÉER LE BLOG : flèche ▾ en haut à gauche, puis « Nouveau blog », écrire le nom, « Suivant », choisir l’adresse en .blogspot.com, valider. Résultat attendu : le tableau de bord du blog avec son nom et le menu (Articles, Pages, Mise en page, Revenus…).
-3 PAGES OBLIGATOIRES : menu « Pages », puis « Nouvelle page » ; trois pages : À propos, Contact, Politique de confidentialité ; « Publier » chaque page. Aide la personne à les remplir une par une en proposant un court texte adapté qu’elle copie-colle et personnalise : À propos (qui elle est, de quoi parle le blog) ; Contact (une adresse e-mail pour la joindre) ; Politique de confidentialité (ce que Google attend : le blog utilise des cookies, des sociétés tierces dont Google affichent des publicités selon les visites précédentes, et la personne peut refuser ces annonces personnalisées dans les réglages des annonces Google). Ensuite « Mise en page », « Ajouter un gadget », « Pages », « Ajouter » pour afficher les pages dans le blog.
+3 PAGES QUE GOOGLE ATTEND : AdSense regarde si le blog a du contenu original et des pages claires : À propos, Contact, Politique de confidentialité (obligatoire avec les pubs) et, en option, Conditions d’utilisation. Une page après l’autre, dans cet ordre : confidentialite, apropos, contact, conditions (ids du champ texts). Pour chacune : envoie le texte à copier, puis explique : appuyer sur « Copier », ouvrir Blogger, menu « Pages », « Nouvelle page », mettre le titre, coller le texte, « Publier », puis envoyer une capture. Ensuite « Mise en page », « Ajouter un gadget » (dans le menu ou le pied de page), « Pages », « Ajouter » pour afficher les pages en bas du blog.
 4 ARTICLES : « Articles », puis « Nouvel article » ; titre, texte original écrit par la personne, une image, « Publier ». Conseil : plusieurs articles utiles (une dizaine est un repère courant, Google ne fixe pas de minimum).
 5 ADSENSE : dans Blogger, appuyer sur l’onglet « Revenus », puis « Créer un compte AdSense » (ou https://adsense.google.com) ; suivre toutes les étapes sans s’arrêter jusqu’au bouton « Rediriger ». Si AdSense affiche « Nous finalisons votre configuration » pendant plusieurs jours, cliquer sur « Accepter l’association ».
 6 ATTENTE : la décision de Google peut prendre de quelques jours à plusieurs semaines ; continuer à publier et partager le lien (statut WhatsApp avec une photo, statut Facebook, publications). En cas de refus, lire le motif dans l’e-mail, corriger, refaire la demande.
 7 PARRAINAGE : pour le code parrain et le lien de parrainage, renvoyer vers l’onglet Profil de l’application.
-FORMAT : réponds UNIQUEMENT en JSON {"reply":"...","show":["slug"]} ; show = 0 à 2 slugs de la BASE utiles pour l’étape, sinon [].`;
+FORMAT : réponds UNIQUEMENT en JSON {"reply":"...","show":[],"texts":[{"id":"confidentialite","nom":"","url":"","email":"","auteur":"","theme":""}]} ; "show" = 0 à 2 slugs de la BASE utiles, sinon [] ; "texts" = [] sauf quand tu envoies un texte à copier (id parmi confidentialite, apropos, contact, conditions).`;
 
 async function llm(env, messages, max) {
   const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -48,7 +60,7 @@ export async function onRequestPost({ request, env }) {
         ] };
         await sb(env, "/rest/v1/ai_chats", { method: "POST", body: { user_id: p.id, recent: chat.recent } });
       }
-      return json({ messages: chat.recent.map((m) => ({ role: m.role, text: m.text, items: media(m.show) })) });
+      return json({ messages: chat.recent.map((m) => ({ role: m.role, text: expand(m.text, m.tpl), items: media(m.show) })) });
     }
 
     const msg = cut(b.message, 900).trim();
@@ -62,31 +74,33 @@ export async function onRequestPost({ request, env }) {
     const base = items.map((i) => `${i.slug}: ${i.title} — ${i.summary}`).join("\n");
     const messages = [{ role: "system", content: [{ type: "text", text: `${SYS}\nBASE :\n${base}`, cache_control: { type: "ephemeral" } }] }];
     if (chat.summary) messages.push({ role: "system", content: "Résumé de la conversation : " + chat.summary });
-    chat.recent.forEach((m) => messages.push({ role: m.role, content: m.text }));
+    chat.recent.forEach((m) => messages.push({ role: m.role, content: m.text + (m.tpl && m.tpl.length ? `\n[Texte à copier envoyé : ${m.tpl.map((t) => t.id).join(", ")}]` : "") }));
     messages.push({ role: "user", content: msg });
 
     const raw = await llm(env, messages, 500);
-    let reply = raw, show = [];
+    let reply = raw, show = [], tpl = [];
     try {
       const j = JSON.parse(raw.replace(/^```(json)?|```$/g, "").trim());
       reply = String(j.reply || raw);
       show = (Array.isArray(j.show) ? j.show : []).filter((s) => items.some((i) => i.slug === s)).slice(0, 2);
+      tpl = (Array.isArray(j.texts) ? j.texts : []).filter((x) => x && TPL[x.id]).slice(0, 1)
+        .map((x) => ({ id: x.id, p: { nom: cut(x.nom, 80), url: cut(x.url, 120), email: cut(x.email, 100), auteur: cut(x.auteur, 60), theme: cut(x.theme, 100) } }));
     } catch {}
 
-    let recent = [...chat.recent, { role: "user", text: msg }, { role: "assistant", text: cut(reply, 1200), show }];
+    let recent = [...chat.recent, { role: "user", text: msg }, { role: "assistant", text: cut(reply, 1200), show, tpl }];
     let summary = chat.summary || "";
     if (recent.length > 8) {
       const old = recent.slice(0, 4);
       recent = recent.slice(4);
       const txt = old.map((m) => `${m.role}: ${m.text}`).join("\n");
       try {
-        summary = cut(await llm(env, [{ role: "user", content: `Résume en 60 mots max, en gardant l’étape du parcours où en est l’utilisateur et ce qui est déjà validé.\nRésumé actuel : ${summary}\n${txt}` }], 120), 600);
+        summary = cut(await llm(env, [{ role: "user", content: `Résume en 60 mots max, en gardant l’étape du parcours où en est l’utilisateur, ce qui est déjà validé et les infos du blog données (nom, adresse, prénom, sujet, e-mail).\nRésumé actuel : ${summary}\n${txt}` }], 150), 700);
       } catch {
-        summary = cut(summary + " " + old.filter((m) => m.role === "user").map((m) => m.text).join(" | "), 600);
+        summary = cut(summary + " " + old.filter((m) => m.role === "user").map((m) => m.text).join(" | "), 700);
       }
     }
     await sb(env, `/rest/v1/ai_chats?user_id=eq.${p.id}`, { method: "PATCH", body: { summary, recent, updated_at: new Date().toISOString() } });
-    return json({ reply, items: media(show), left: Math.max(0, limit - n) });
+    return json({ reply: expand(reply, tpl), items: media(show), left: Math.max(0, limit - n) });
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : "Erreur serveur" }, 500);
   }
