@@ -1,4 +1,4 @@
-/* Ajouts au chat du centre de formation : liens cliquables + réactions (emojis) sous les messages du coach. */
+/* Ajouts au chat du centre de formation : défilement, liens cliquables, réactions (emojis) sous les messages du coach. */
 (function () {
   var f = document.getElementById("feed");
   if (!f) return;
@@ -8,6 +8,14 @@
   try { R = JSON.parse(localStorage.getItem("fa_react") || "{}"); } catch (e) {}
   var EM = ["👍", "❤️", "😊", "🔥", "🙏"];
   var re = /(https?:\/\/[^\s<)]*[^\s<).,;:!?])/g;
+  var waiting = false, burst = null;
+
+  /* Le défilement se fait dans #feed (pas dans la page). */
+  function bottom() { f.scrollTo({ top: f.scrollHeight, behavior: "smooth" }); }
+  function top(n) {
+    var y = n.getBoundingClientRect().top - f.getBoundingClientRect().top + f.scrollTop - 10;
+    f.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+  }
 
   function lk(n) {
     if (n.nodeType === 3) {
@@ -37,7 +45,7 @@
   }
 
   function bar(m) {
-    if (m.id === "typing" || m.querySelector(".fa-r")) return;
+    if (m.querySelector(".fa-r")) return;
     var text = (m.textContent || "").trim();
     if (text.length < 3) return;
     var key = hash(text.slice(0, 200));
@@ -69,10 +77,20 @@
   }
 
   function handle(n) {
-    if (n.nodeType === 1 && n.classList.contains("msg") && n.classList.contains("a")) { lk(n); bar(n); }
+    if (n.nodeType !== 1 || !n.classList.contains("msg")) return;
+    if (n.classList.contains("u")) { bottom(); return; }          // message envoyé : on descend
+    if (n.id === "typing") { waiting = true; bottom(); return; }   // le coach écrit…
+    lk(n); bar(n);
+    if (waiting) {                                                 // réponse du coach : on l’affiche depuis son début
+      waiting = false;
+      setTimeout(function () { top(n); }, 30);
+    } else if (!burst) {                                           // historique à l’ouverture : depuis le premier message
+      burst = n;
+      setTimeout(function () { top(burst); burst = null; }, 80);
+    }
   }
   new MutationObserver(function (ms) {
     ms.forEach(function (m) { m.addedNodes.forEach(handle); });
   }).observe(f, { childList: true });
-  Array.prototype.forEach.call(f.querySelectorAll(".msg.a"), handle);
+  Array.prototype.forEach.call(f.querySelectorAll(".msg"), handle);
 })();
