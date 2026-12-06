@@ -1,12 +1,24 @@
-import { json, configured, sb, clean, feexPayout, payoutRoute } from "../_lib.js";
+import { json, configured, sb, clean } from "../_lib.js";
 
 const hex = async (s) =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
+// Mode "a la demande" : demarre la machine Fly du service de retraits quand un client demande un retrait.
+// Sans FLY_API_TOKEN, FLY_APP et FLY_MACHINE_ID (ou si la machine tourne deja), il ne se passe rien.
+async function wakeService(env) {
+  if (!env.FLY_API_TOKEN || !env.FLY_APP || !env.FLY_MACHINE_ID) return;
+  try {
+    await fetch(`https://api.machines.dev/v1/apps/${encodeURIComponent(env.FLY_APP)}/machines/${encodeURIComponent(env.FLY_MACHINE_ID)}/start`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.FLY_API_TOKEN}` },
+    });
+  } catch {}
+}
+
 // POST /api/wallet { code, secret, action: "get" | "withdraw", coins, operator, number }
 // Le code parrain est public (lien d'invitation) : le portefeuille est protege par un secret prive
 // genere dans le navigateur du client (seul son hash est enregistre).
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   try {
     if (!configured(env)) return json({ error: "Service non configure" }, 500);
     const b = await request.json().catch(() => ({}));
@@ -34,33 +46,20 @@ export async function onRequestPost({ request, env }) {
     if (b.action === "withdraw") {
       if (!p.paid) return json({ error: "Acces non active" }, 403);
       const coins = Math.floor(Number(b.coins));
+      const op = /moov/i.test(b.operator) ? "MOOV" : /mtn/i.test(b.operator) ? "MTN" : null;
+      if (!op) return json({ error: "Retrait possible vers MTN ou Moov uniquement" }, 400);
       if (!(coins >= 1) || coins > w.available) return json({ error: "Pieces insuffisantes" }, 400);
-      const country = clean(b.country).toLowerCase();
-      const operator = clean(b.operator).toLowerCase();
-      const route = payoutRoute(country, operator);
-      if (!route) return json({ error: "Operateur de retrait non disponible" }, 400);
-      const number = String(b.number || "").replace(/\D/g, "");
-      if (!number) return json({ error: "Numero Mobile Money invalide" }, 400);
-      const amount = coins * 500;
-      let sent;
-      try {
-        sent = await feexPayout(env, { amount, phone: number, country, operator, motif: "Retrait formation" });
-      } catch (e) {
-        return json({ error: e instanceof Error ? e.message : "Retrait refuse par l'operateur" }, 502);
-      }
+      let d = String(b.number || "").replace(/\D/g, "");
+      if (d.startsWith("229") && d.length > 10) d = d.slice(3);
+      if (d.length === 8) d = "01" + d;
+      if (!/^01\d{8}$/.test(d)) return json({ error: "Numero Mobile Money invalide (01 XX XX XX XX)" }, 400);
       await sb(env, "/rest/v1/withdrawals", {
         method: "POST",
-        body: {
-          user_id: p.id,
-          coins,
-          amount,
-          operator: operator.toUpperCase(),
-          number,
-          country,
-          reference: sent.reference,
-          status: "pending",
-        },
+        body: { user_id: p.id, coins, amount: coins * 500, operator: op, number: d, status: "pending" },
       });
+      // Reveille le service de retraits (machine Fly eteinte entre deux demandes).
+      const wake = wakeService(env);
+      if (waitUntil) waitUntil(wake); else await wake;
       w = await load();
     }
     return json(w);
