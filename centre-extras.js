@@ -1,4 +1,4 @@
-/* Ajouts au chat du centre de formation : défilement, textes à copier, liens cliquables, réactions (emojis). */
+/* Ajouts au chat du centre de formation : défilement, vidéo, textes à copier, liens cliquables, réactions (emojis). */
 (function () {
   var f = document.getElementById("feed");
   if (!f) return;
@@ -9,6 +9,7 @@
   var EM = ["👍", "❤️", "😊", "🔥", "🙏"];
   var re = /(https?:\/\/[^\s<)]*[^\s<).,;:!?])/g;
   var waiting = false, burst = null;
+  var VT = { welcome: "Vidéo : créer ton blog sur Blogger" };
 
   /* Le défilement se fait dans #feed (pas dans la page). */
   function bottom() { f.scrollTo({ top: f.scrollHeight, behavior: "smooth" }); }
@@ -31,13 +32,46 @@
     return fb();
   }
 
+  var CARD = "margin-top:10px;background:#fff;border:1px solid #CBD5E1;border-radius:14px;overflow:hidden";
+  var HEAD = "padding:9px 12px;font-weight:700;font-size:.85rem;background:#EFF6FF;color:#1D4ED8";
+
+  /* Vidéo : lue dans le chat, lien temporaire réservé aux membres, sans bouton de téléchargement. */
+  function vcard(id) {
+    var d = document.createElement("div");
+    d.style.cssText = CARD;
+    var h = document.createElement("div");
+    h.textContent = VT[id] || "Vidéo"; h.style.cssText = HEAD;
+    var box = document.createElement("div");
+    box.style.cssText = "background:#0F172A;aspect-ratio:16/9;display:grid;place-items:center";
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = "▶ Regarder la vidéo";
+    b.style.cssText = "border:0;border-radius:999px;background:#2563EB;color:#fff;font-weight:700;padding:12px 22px;font-size:1rem;cursor:pointer";
+    b.onclick = function () {
+      b.disabled = true; b.textContent = "Chargement…";
+      fetch("/api/video", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: S.code, id: id }) })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Erreur"); return j; }); })
+        .then(function (j) {
+          var v = document.createElement("video");
+          v.src = j.url; v.controls = true; v.autoplay = true; v.playsInline = true; v.preload = "auto";
+          v.setAttribute("controlsList", "nodownload noremoteplayback");
+          v.disablePictureInPicture = true;
+          v.oncontextmenu = function (e) { e.preventDefault(); };
+          v.style.cssText = "width:100%;height:100%;background:#000";
+          box.innerHTML = ""; box.style.display = "block"; box.appendChild(v);
+        })
+        .catch(function (e) { b.disabled = false; b.textContent = "▶ Réessayer"; var m = document.createElement("div"); m.textContent = e.message; m.style.cssText = "color:#FCA5A5;font-size:.8rem;margin-top:8px"; box.appendChild(m); });
+    };
+    box.appendChild(b);
+    d.appendChild(h); d.appendChild(box);
+    return d;
+  }
+
   /* Texte à copier : ⟦TEXTE|Titre⟧ … ⟦/TEXTE⟧ devient une carte avec un bouton Copier. */
   function card(title, body) {
     var d = document.createElement("div");
-    d.style.cssText = "margin-top:10px;background:#fff;border:1px solid #CBD5E1;border-radius:14px;overflow:hidden";
+    d.style.cssText = CARD;
     var h = document.createElement("div");
-    h.textContent = title;
-    h.style.cssText = "padding:9px 12px;font-weight:700;font-size:.85rem;background:#EFF6FF;color:#1D4ED8";
+    h.textContent = title; h.style.cssText = HEAD;
     var b = document.createElement("div");
     b.textContent = body;
     b.style.cssText = "padding:10px 12px;font-size:.85rem;white-space:pre-wrap;max-height:180px;overflow:auto";
@@ -54,11 +88,15 @@
     return d;
   }
   function cards(n) {
-    var t = n.textContent;
-    if (t.indexOf("⟦TEXTE|") < 0) return;
-    var head = t.split("⟦TEXTE|")[0].trim(), m, list = [], r2 = /⟦TEXTE\|([^⟧]*)⟧\n?([\s\S]*?)⟦\/TEXTE⟧/g;
+    var t = n.textContent, m;
+    if (t.indexOf("⟦TEXTE|") < 0 && t.indexOf("[[VIDEO:") < 0) return;
+    var vids = [], rv = /\[\[VIDEO:([a-z0-9-]+)\]\]/g;
+    while ((m = rv.exec(t))) vids.push(m[1]);
+    t = t.replace(rv, "");
+    var head = t.split("⟦TEXTE|")[0].trim(), list = [], r2 = /⟦TEXTE\|([^⟧]*)⟧\n?([\s\S]*?)⟦\/TEXTE⟧/g;
     while ((m = r2.exec(t))) list.push([m[1], m[2].trim()]);
     n.textContent = head;
+    vids.forEach(function (id) { n.appendChild(vcard(id)); });
     list.forEach(function (c) { n.appendChild(card(c[0], c[1])); });
   }
 
@@ -78,7 +116,7 @@
       }
       fr.appendChild(document.createTextNode(t.slice(i)));
       n.parentNode.replaceChild(fr, n);
-    } else if (n.nodeType === 1 && n.tagName !== "A" && n.tagName !== "BUTTON") {
+    } else if (n.nodeType === 1 && n.tagName !== "A" && n.tagName !== "BUTTON" && n.tagName !== "VIDEO") {
       Array.prototype.slice.call(n.childNodes).forEach(lk);
     }
   }
