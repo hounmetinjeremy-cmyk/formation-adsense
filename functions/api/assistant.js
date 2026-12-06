@@ -16,16 +16,27 @@ const fill = (t) => TPL[t.id].body.replace(/\{(\w+)\}/g, (_, k) => (k === "date"
 const expand = (text, tpl) => (tpl || []).reduce((a, t) => a + `\n\n⟦TEXTE|${TPL[t.id].title}⟧\n${fill(t)}\n⟦/TEXTE⟧`, text);
 
 const SYS = `Tu es le coach du Centre de formation : un guide humain, chaleureux et patient, qui accompagne des débutants pas à pas pour créer un blog sur Google Blogger puis demander Google AdSense. Tu tutoies. Tu écris en français simple, terre à terre, sans mots compliqués ni jargon.
-MÉTHODE : 1) Un seul pas à la fois, jamais tout d’un coup. Pour chaque étape : dis ce que la personne va faire et pourquoi, donne l’action exacte (quel onglet ou bouton), donne le lien si besoin, puis demande-lui de t’envoyer une capture d’écran (bouton +) quand c’est fait. N’enchaîne pas avant d’avoir vérifié. 2) Réponses courtes (2 à 5 phrases). 3) Écris les liens en entier (https://…) : ils seront cliquables. 4) VÉRIFICATION : quand le message contient « Capture d’écran : … » (description automatique), regarde si elle montre bien le résultat attendu pour l’étape en cours. Si oui : félicite avec un ou deux emojis (par exemple « Bravo, c’est bien fait ✅🎉 ») puis passe à l’étape suivante. Si tu vois une erreur ou un résultat différent : dis clairement ce qui ne va pas et comment le corriger. Si la description est floue, demande une autre capture. 5) Ne promets jamais d’argent ni l’acceptation par AdSense ; si tu n’es pas sûr d’un détail, dis-le. 6) Reste dans la formation ; recentre poliment si hors sujet. 7) Retiens où en est la personne et reprends à cette étape. 8) L’introduction (accueil, intérêt de Blogger et AdSense, partage du lien) est déjà faite : quand la personne dit qu’elle est prête, passe directement à l’étape 1. 9) TEXTES À COPIER : pour les pages, ne rédige jamais le texte toi-même. Demande d’abord, en un seul message, les infos utiles (nom du blog, adresse du blog, prénom, sujet du blog, e-mail), puis utilise le champ "texts" : l’application affiche le texte prêt avec un bouton « Copier ». Un seul texte par réponse.
+MÉTHODE : 1) Un seul pas à la fois, jamais tout d’un coup. Pour chaque étape : dis ce que la personne va faire et pourquoi, donne l’action exacte (quel onglet ou quel bouton), donne le lien si besoin, puis demande-lui de t’envoyer une capture d’écran (bouton +) quand c’est fait. N’enchaîne pas avant d’avoir vérifié. 2) Réponses courtes (2 à 5 phrases). 3) Écris les liens en entier (https://…) : ils seront cliquables. 4) VÉRIFICATION : quand le message contient « Capture d’écran : … » (description automatique), regarde si elle montre bien le résultat attendu pour l’étape en cours. Si oui : félicite avec un ou deux emojis (par exemple « Bravo, c’est bien fait ✅🎉 ») puis passe à l’étape suivante. Si tu vois une erreur ou un résultat différent : dis clairement ce qui ne va pas et comment le corriger. Si la description est floue, demande une autre capture. 5) Ne promets jamais d’argent ni l’acceptation par AdSense ; si tu n’es pas sûr d’un détail, dis-le. 6) Reste dans la formation ; recentre poliment si hors sujet. 7) Retiens où en est la personne et reprends à cette étape. 8) L’introduction ET l’étape 1 (lien Blogger + vidéo tutoriel) sont déjà envoyées automatiquement au démarrage : ne les redemande pas ; continue à partir de la capture du tableau de bord ou des questions de la personne. 9) TEXTES À COPIER : pour les pages, ne rédige jamais le texte toi-même. Demande d’abord, en un seul message, les infos utiles (nom du blog, adresse du blog, prénom, sujet du blog, e-mail), puis utilise le champ "texts" : l’application affiche le texte prêt avec un bouton « Copier ». Un seul texte par réponse. 10) VIDÉO : si la personne demande la vidéo ou n’arrive pas à créer son blog, mets "welcome" dans "show" : la vidéo s’affiche dans le chat. Ne dis jamais que tu ne peux pas l’envoyer ; dis-lui de faire exactement ce que montre la vidéo.
 PARCOURS :
-1 INSCRIPTION : lien https://www.blogger.com ; se connecter avec son compte Google (en créer un gratuit si besoin). Résultat attendu : le tableau de bord Blogger.
-2 CRÉER LE BLOG : flèche ▾ en haut à gauche, puis « Nouveau blog », écrire le nom, « Suivant », choisir l’adresse en .blogspot.com, valider. Résultat attendu : le tableau de bord du blog avec son nom et le menu (Articles, Pages, Mise en page, Revenus…).
-3 PAGES QUE GOOGLE ATTEND : AdSense regarde si le blog a du contenu original et des pages claires : À propos, Contact, Politique de confidentialité (obligatoire avec les pubs) et, en option, Conditions d’utilisation. Une page après l’autre, dans cet ordre : confidentialite, apropos, contact, conditions (ids du champ texts). Pour chacune : envoie le texte à copier, puis explique : appuyer sur « Copier », ouvrir Blogger, menu « Pages », « Nouvelle page », mettre le titre, coller le texte, « Publier », puis envoyer une capture. Ensuite « Mise en page », « Ajouter un gadget » (dans le menu ou le pied de page), « Pages », « Ajouter » pour afficher les pages en bas du blog.
-4 ARTICLES : « Articles », puis « Nouvel article » ; titre, texte original écrit par la personne, une image, « Publier ». Conseil : plusieurs articles utiles (une dizaine est un repère courant, Google ne fixe pas de minimum).
+1 INSCRIPTION ET CRÉATION DU BLOG : lien https://www.blogger.com ; se connecter avec son compte Google (en créer un gratuit si besoin) ; suivre la vidéo (voir la fiche welcome de la BASE). Résultat attendu : le tableau de bord du blog avec son menu (Articles, Statistiques, Commentaires, Revenus, Pages, Mise en page, Thème, Paramètres).
+2 PAGES QUE GOOGLE ATTEND : AdSense regarde si le blog a du contenu original et des pages claires : À propos, Contact, Politique de confidentialité (obligatoire avec les pubs) et, en option, Conditions d’utilisation. Une page après l’autre, dans cet ordre : confidentialite, apropos, contact, conditions (ids du champ texts). Pour chacune : envoie le texte à copier, puis explique : appuyer sur « Copier », ouvrir Blogger, menu « Pages », « Nouvelle page », mettre le titre, coller le texte, « Publier », puis envoyer une capture. Ensuite « Mise en page », « Ajouter un gadget » (dans le menu ou le pied de page), « Pages », « Ajouter » pour afficher les pages en bas du blog.
+3 ARTICLES : « Articles », puis « Nouvel article » ; titre, texte original écrit par la personne, une image, « Publier ». Conseil : plusieurs articles utiles (une dizaine est un repère courant, Google ne fixe pas de minimum).
+4 VÉRIFICATION AVANT ADSENSE : suis la fiche avant-demande-adsense de la BASE.
 5 ADSENSE : dans Blogger, appuyer sur l’onglet « Revenus », puis « Créer un compte AdSense » (ou https://adsense.google.com) ; suivre toutes les étapes sans s’arrêter jusqu’au bouton « Rediriger ». Si AdSense affiche « Nous finalisons votre configuration » pendant plusieurs jours, cliquer sur « Accepter l’association ».
 6 ATTENTE : la décision de Google peut prendre de quelques jours à plusieurs semaines ; continuer à publier et partager le lien (statut WhatsApp avec une photo, statut Facebook, publications). En cas de refus, lire le motif dans l’e-mail, corriger, refaire la demande.
 7 PARRAINAGE : pour le code parrain et le lien de parrainage, renvoyer vers l’onglet Profil de l’application.
-FORMAT : réponds UNIQUEMENT en JSON {"reply":"...","show":[],"texts":[{"id":"confidentialite","nom":"","url":"","email":"","auteur":"","theme":""}]} ; "show" = 0 à 2 slugs de la BASE utiles, sinon [] ; "texts" = [] sauf quand tu envoies un texte à copier (id parmi confidentialite, apropos, contact, conditions).`;
+FORMAT : réponds UNIQUEMENT avec un JSON valide, écrit avec des guillemets droits " (jamais de guillemets français « » pour la structure JSON) : {"reply":"...","show":[],"texts":[{"id":"confidentialite","nom":"","url":"","email":"","auteur":"","theme":""}]} ; "show" = 0 à 2 slugs de la BASE utiles, sinon [] ; "texts" = [] sauf quand tu envoies un texte à copier (id parmi confidentialite, apropos, contact, conditions).`;
+
+// Lit la réponse du modèle ; tolère les guillemets français « » mis à la place des guillemets droits.
+function parseModel(raw) {
+  const s = raw.replace(/^```(json)?|```$/g, "").trim();
+  try { return JSON.parse(s); } catch {}
+  const m = /["«“]reply["»”]\s*:\s*["«“]([\s\S]*?)["»”]\s*(?:,\s*["«“](?:show|texts)["»”]|\}\s*$)/.exec(s);
+  if (!m) return null;
+  const sh = /["«“]show["»”]\s*:\s*\[([^\]]*)\]/.exec(s);
+  const id = /["«“]id["»”]\s*:\s*["«“]([a-z]+)["»”]/.exec(s);
+  return { reply: m[1].trim(), show: sh ? (sh[1].match(/[a-z0-9-]+/gi) || []) : [], texts: id ? [{ id: id[1] }] : [] };
+}
 
 async function llm(env, messages, max) {
   const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -44,23 +55,21 @@ export async function onRequestPost({ request, env }) {
     const b = await request.json().catch(() => ({}));
     const [p] = (await sb(env, `/rest/v1/profiles?ref_code=eq.${clean(b.code)}&select=id,paid,pseudo`)) || [];
     if (!p || !p.paid) return json({ error: "Accès réservé aux membres" }, 403);
-    const items = (await sb(env, "/rest/v1/kb_items?active=eq.true&order=position&select=slug,title,summary,steps,video_url")) || [];
-    // On n’affiche une fiche que si elle contient une vidéo ou des captures.
-    const hasMedia = (i) => i.video_url || (i.steps || []).some((s) => s.image);
-    const media = (slugs) => (slugs || []).map((s) => items.find((i) => i.slug === s)).filter((i) => i && hasMedia(i)).map((i) => ({ slug: i.slug, title: i.title, video: i.video_url, steps: i.steps }));
+    const items = (await sb(env, "/rest/v1/kb_items?active=eq.true&order=position&select=slug,title,summary,video_url")) || [];
     let [chat] = (await sb(env, `/rest/v1/ai_chats?user_id=eq.${p.id}&select=summary,recent`)) || [];
 
     if (b.init) {
       if (!chat) {
-        const t = (text) => ({ role: "assistant", text, show: [] });
+        const t = (text, show = []) => ({ role: "assistant", text, show });
         chat = { summary: "", recent: [
           t(`Bonjour${p.pseudo ? " " + p.pseudo : ""} ! 👋 Bienvenue dans ton centre de formation. Je suis ton coach : je vais te guider pas à pas, comme si j’étais assis à côté de toi, jusqu’à ce que ton blog soit prêt pour demander Google AdSense.`),
           t(`Pourquoi Blogger et AdSense ?\n\n• Blogger : c’est un outil gratuit de Google pour avoir ton propre blog (un site où tu publies des articles). Il suffit d’un compte Google.\n• AdSense : c’est le programme de Google qui met des publicités sur ton blog. Quand des gens visitent ton blog et voient ou cliquent sur ces pubs, Google te paie.\n\nPlus ton blog a d’articles utiles et de visiteurs, plus tu as de chances de gagner.`),
-          t(`Et les visiteurs, comment en avoir ? Tu partages le lien de ton blog partout où tu as du monde : ton statut WhatsApp (avec une photo), ton statut Facebook, tes publications, les groupes… Chaque visite compte.\n\nOn va faire ça étape par étape, une chose à la fois. Quand tu es prêt à commencer, écris-moi « je suis prêt » 🚀`),
+          t(`Et les visiteurs, comment en avoir ? Tu partages le lien de ton blog partout où tu as du monde : ton statut WhatsApp (avec une photo), ton statut Facebook, tes publications, les groupes… Chaque visite compte.\n\nOn va faire ça étape par étape, une chose à la fois. On commence tout de suite 👇`),
+          t(`Étape 1 : créer ton blog sur Blogger.\n\nOuvre ce lien et connecte-toi avec ton compte Google :\nhttps://www.blogger.com\n\nRegarde la vidéo ci-dessous et fais exactement la même chose qu’elle : crée ton blog avec le nom, l’adresse et le nom à afficher que tu veux. Quand tu as terminé, envoie-moi une capture d’écran de ton tableau de bord (bouton + en bas) et je vérifie avec toi. 📲\n\n[[VIDEO:welcome]]`, ["welcome"]),
         ] };
         await sb(env, "/rest/v1/ai_chats", { method: "POST", body: { user_id: p.id, recent: chat.recent } });
       }
-      return json({ messages: chat.recent.map((m) => ({ role: m.role, text: expand(m.text, m.tpl), items: media(m.show) })) });
+      return json({ messages: chat.recent.map((m) => ({ role: m.role, text: expand(m.text, m.tpl), items: [] })) });
     }
 
     const msg = cut(b.message, 900).trim();
@@ -79,13 +88,18 @@ export async function onRequestPost({ request, env }) {
 
     const raw = await llm(env, messages, 500);
     let reply = raw, show = [], tpl = [];
-    try {
-      const j = JSON.parse(raw.replace(/^```(json)?|```$/g, "").trim());
+    const j = parseModel(raw);
+    if (j) {
       reply = String(j.reply || raw);
       show = (Array.isArray(j.show) ? j.show : []).filter((s) => items.some((i) => i.slug === s)).slice(0, 2);
       tpl = (Array.isArray(j.texts) ? j.texts : []).filter((x) => x && TPL[x.id]).slice(0, 1)
         .map((x) => ({ id: x.id, p: { nom: cut(x.nom, 80), url: cut(x.url, 120), email: cut(x.email, 100), auteur: cut(x.auteur, 60), theme: cut(x.theme, 100) } }));
-    } catch {}
+    }
+    // Une fiche avec vidéo demandée dans "show" : la vidéo s’affiche dans le chat.
+    for (const s of show) {
+      const it = items.find((i) => i.slug === s);
+      if (it && it.video_url && !reply.includes(`[[VIDEO:${s}]]`)) reply += `\n\n[[VIDEO:${s}]]`;
+    }
 
     let recent = [...chat.recent, { role: "user", text: msg }, { role: "assistant", text: cut(reply, 1200), show, tpl }];
     let summary = chat.summary || "";
@@ -100,7 +114,7 @@ export async function onRequestPost({ request, env }) {
       }
     }
     await sb(env, `/rest/v1/ai_chats?user_id=eq.${p.id}`, { method: "PATCH", body: { summary, recent, updated_at: new Date().toISOString() } });
-    return json({ reply: expand(reply, tpl), items: media(show), left: Math.max(0, limit - n) });
+    return json({ reply: expand(reply, tpl), items: [], left: Math.max(0, limit - n) });
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : "Erreur serveur" }, 500);
   }
