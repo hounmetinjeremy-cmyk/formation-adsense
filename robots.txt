@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /centre
+
+Sitemap: https://formation-adsense.pages.dev/sitemap.xml

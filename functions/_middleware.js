@@ -1,6 +1,7 @@
 // Connexion Google obligatoire, paiement obligatoire pour le centre, boutons Déconnexion et Retour, ajouts au chat du centre,
 // protection des fonctions serveur (le compte Google doit correspondre au profil utilisé),
-// compte connecté affiché dans Profil, et un profil (code parrain + secret) par compte Google, même sur le même téléphone.
+// compte connecté affiché dans Profil, un profil (code parrain + secret) par compte Google, même sur le même téléphone,
+// et page d’accueil publique (référencement Google) à la racine pour les visiteurs non connectés.
 // Les pages index.html et centre.html ne sont pas modifiées : les ajouts sont faits à l’envoi.
 // Pour tout désactiver : supprimer ce fichier.
 import { readSession } from "./_session.js";
@@ -19,10 +20,19 @@ const SCRIPT = '<script>document.getElementById("fa-logout").onclick=function(){
 const EXTRAS = '<script src="/centre-extras.js" defer></script>';
 
 // Un profil par compte Google : l’état de l’application (code parrain, secret, paiement) est rangé par compte.
-// Un autre compte Google sur le même téléphone démarre donc avec son propre code ; en revenant au premier, son état est restauré.
 const stateScript = (sub) => '<script>(function(){try{var SUB=' + JSON.stringify(String(sub)).replace(/</g, "\\u003c") + ',K="fa_state_v1",M="fa_states",O="fa_owner",map=JSON.parse(localStorage.getItem(M)||"{}"),owner=localStorage.getItem(O),cur=localStorage.getItem(K);if(cur){map[owner||SUB]=cur}if(map[SUB]){localStorage.setItem(K,map[SUB])}else{localStorage.removeItem(K)}localStorage.setItem(O,SUB);localStorage.setItem(M,JSON.stringify(map))}catch(e){}})();</script>';
 
 const bodyOf = async (request) => { try { return await request.clone().json(); } catch { return {}; } };
+
+// Page d’accueil publique : même contenu que connexion.html, servi avec le code 200 à l’adresse de la racine (pour Google).
+async function landing(env, url) {
+  let r = await env.ASSETS.fetch(new URL("/connexion", url.origin));
+  if (r.status >= 300 && r.status < 400 && r.headers.get("location")) r = await env.ASSETS.fetch(new URL(r.headers.get("location"), url.origin));
+  const h = new Headers(r.headers);
+  h.set("Cache-Control", "private, max-age=0, must-revalidate");
+  h.set("Vary", "Cookie");
+  return new Response(r.body, { status: 200, headers: h });
+}
 
 export async function onRequest({ request, env, next }) {
   const url = new URL(request.url);
@@ -79,7 +89,11 @@ export async function onRequest({ request, env, next }) {
   if (!isIndex && !isCentre) return next();
 
   const s = await readSession(env, request);
-  if (!s) return Response.redirect(url.origin + "/connexion.html?next=" + encodeURIComponent(p + url.search), 302);
+  if (!s) {
+    // Visiteur non connecté : la racine montre la page d’accueil (visible par Google), le centre renvoie vers la connexion.
+    if (isIndex && request.method === "GET") return landing(env, url);
+    return Response.redirect(url.origin + "/connexion.html?next=" + encodeURIComponent(p + url.search), 302);
+  }
 
   // Centre de formation : il faut avoir payé avec ce compte Google.
   if (isCentre) {
