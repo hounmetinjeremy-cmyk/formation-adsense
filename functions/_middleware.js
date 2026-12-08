@@ -1,5 +1,6 @@
 // Connexion Google obligatoire, paiement obligatoire pour le centre, boutons Déconnexion et Retour, ajouts au chat du centre,
-// et protection des fonctions serveur (le compte Google doit correspondre au profil utilisé).
+// protection des fonctions serveur (le compte Google doit correspondre au profil utilisé),
+// compte connecté affiché dans Profil, et un profil (code parrain + secret) par compte Google, même sur le même téléphone.
 // Les pages index.html et centre.html ne sont pas modifiées : les ajouts sont faits à l’envoi.
 // Pour tout désactiver : supprimer ce fichier.
 import { readSession } from "./_session.js";
@@ -11,10 +12,15 @@ const CENTRE = ["/centre", "/centre.html"];
 const OWNED = ["/api/assistant", "/api/describe", "/api/video", "/api/react", "/api/wallet"];
 
 const BACK = '<a class="ico" href="/" aria-label="Retour" style="text-decoration:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>';
-const LOGOUT = '<div class="card"><h2>Compte</h2><button class="btn o" id="fa-logout">Se déconnecter</button></div>';
+const esc = (t) => String(t || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const accountCard = (s) => `<div class="card"><h2>Compte connecté</h2><p style="margin:6px 0 2px;font-weight:700">${esc(s.name || s.email)}</p><p style="margin:0 0 12px;color:#64748B;font-size:.9rem;word-break:break-all">${esc(s.email)}</p><button class="btn o" id="fa-logout">Se déconnecter</button></div>`;
 const SCRIPT = '<script>document.getElementById("fa-logout").onclick=function(){fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({logout:true})}).finally(function(){location.href="/connexion.html?out=1"})};if(/[?&]needpay=1/.test(location.search)){S.paid=false;save();render();go("formation")}</script>';
 // Liens cliquables, vidéo, textes à copier et réactions emoji dans le chat (voir centre-extras.js).
 const EXTRAS = '<script src="/centre-extras.js" defer></script>';
+
+// Un profil par compte Google : l’état de l’application (code parrain, secret, paiement) est rangé par compte.
+// Un autre compte Google sur le même téléphone démarre donc avec son propre code ; en revenant au premier, son état est restauré.
+const stateScript = (sub) => '<script>(function(){try{var SUB=' + JSON.stringify(String(sub)).replace(/</g, "\\u003c") + ',K="fa_state_v1",M="fa_states",O="fa_owner",map=JSON.parse(localStorage.getItem(M)||"{}"),owner=localStorage.getItem(O),cur=localStorage.getItem(K);if(cur){map[owner||SUB]=cur}if(map[SUB]){localStorage.setItem(K,map[SUB])}else{localStorage.removeItem(K)}localStorage.setItem(O,SUB);localStorage.setItem(M,JSON.stringify(map))}catch(e){}})();</script>';
 
 const bodyOf = async (request) => { try { return await request.clone().json(); } catch { return {}; } };
 
@@ -57,7 +63,7 @@ export async function onRequest({ request, env, next }) {
       try {
         const [pr] = (await sb(env, `/rest/v1/profiles?ref_code=eq.${code}&select=id,google_sub`)) || [];
         if (pr && pr.google_sub && pr.google_sub !== s.sub) {
-          return json({ error: "Cet appareil est déjà lié à un autre compte Google. Utilise un autre appareil ou efface les données du site." }, 409);
+          return json({ error: "Ce profil appartient à un autre compte Google. Recharge la page, puis réessaie." }, 409);
         }
       } catch {}
     }
@@ -87,9 +93,9 @@ export async function onRequest({ request, env, next }) {
 
   const r = await next();
   if (!(r.headers.get("content-type") || "").includes("text/html")) return r;
-  const rw = new HTMLRewriter();
+  const rw = new HTMLRewriter().on("head", { element(e) { e.prepend(stateScript(s.sub), { html: true }); } });
   if (isIndex) {
-    rw.on("section#profil", { element(e) { e.append(LOGOUT, { html: true }); } })
+    rw.on("section#profil", { element(e) { e.prepend(accountCard(s), { html: true }); } })
       .on("body", { element(e) { e.append(SCRIPT, { html: true }); } });
   } else {
     rw.on("header", { element(e) { e.prepend(BACK, { html: true }); } })
