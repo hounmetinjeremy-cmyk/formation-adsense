@@ -1,8 +1,8 @@
-/* Images guides dans le chat : [[IMG:fichier.jpg|légende]] -> image du bucket public "guides". */
+/* Images guides dans le chat : [[IMG:fichier.jpg|légende]] -> image du bucket privé "guides" (servie par /api/guide, réservée aux membres). */
 (function () {
   var f = document.getElementById("feed");
   if (!f) return;
-  var BASE = "https://iamszhdzkhfrqvvlxjlx.supabase.co/storage/v1/object/public/guides/";
+  var BASE = "/api/guide?f=";
   var re = /\[\[IMG:([A-Za-z0-9._-]+)(?:\|([^\]]*))?\]\]/g;
   function figure(file, cap) {
     var w = document.createElement("a");
