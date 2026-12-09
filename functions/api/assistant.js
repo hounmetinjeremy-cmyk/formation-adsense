@@ -85,6 +85,11 @@ export async function onRequestPost({ request, env }) {
       tpl = (Array.isArray(j.texts) ? j.texts : []).filter((x) => x && TPL[x.id]).slice(0, 1)
         .map((x) => ({ id: x.id, p: { nom: cut(x.nom, 80), url: cut(x.url, 120), email: cut(x.email, 100), auteur: cut(x.auteur, 60), theme: cut(x.theme, 100) } }));
     }
+    // Garde-fou : le modèle oublie parfois « show ». Si la question ou la réponse parle de la vidéo, on l’ajoute.
+    if (!show.length && /vid[ée]o/i.test(msg + " " + reply)) {
+      const vi = items.find((i) => i.video_url);
+      if (vi) show = [vi.slug];
+    }
     // Une fiche avec vidéo demandée dans "show" : la vidéo s’affiche dans le chat.
     for (const s of show) {
       const it = items.find((i) => i.slug === s);
