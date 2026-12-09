@@ -1,8 +1,8 @@
-/* Images guides dans le chat : [[IMG:fichier.jpg|légende]] -> image du bucket privé "guides" (servie par /api/guide, réservée aux membres). */
+/* Images guides dans le chat : [[IMG:fichier.webp|légende]] -> image servie par /api/guide/ depuis la table guide_images. */
 (function () {
   var f = document.getElementById("feed");
   if (!f) return;
-  var BASE = "/api/guide?f=";
+  var BASE = "/api/guide/";
   var re = /\[\[IMG:([A-Za-z0-9._-]+)(?:\|([^\]]*))?\]\]/g;
   function figure(file, cap) {
     var w = document.createElement("a");
