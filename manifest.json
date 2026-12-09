@@ -1,7 +1,7 @@
 {
-  "name": "FAM : Formation AdSense et Monetag",
-  "short_name": "FAM",
-  "description": "FAM : apprends à monétiser avec Monetag et Google AdSense depuis ton téléphone.",
+  "name": "FamZone",
+  "short_name": "FamZone",
+  "description": "FamZone : apprends à monétiser avec Monetag et Google AdSense depuis ton téléphone.",
   "lang": "fr",
   "start_url": "/",
   "scope": "/",

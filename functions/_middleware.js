@@ -1,7 +1,7 @@
 // Connexion Google obligatoire, paiement obligatoire pour le centre, boutons Déconnexion et Retour, ajouts au chat du centre,
 // protection des fonctions serveur (le compte Google doit correspondre au profil utilisé),
 // compte connecté affiché dans Profil, un profil (code parrain + secret) par compte Google, même sur le même téléphone,
-// et page d’accueil publique (référencement Google) à la racine pour les visiteurs non connectés.
+// page d’accueil publique (référencement Google) à la racine pour les visiteurs non connectés, et nom « FamZone » affiché dans l’application.
 // Les pages index.html et centre.html ne sont pas modifiées : les ajouts sont faits à l’envoi.
 // Pour tout désactiver : supprimer ce fichier.
 import { readSession } from "./_session.js";
@@ -9,6 +9,7 @@ import { json, clean, sb } from "./_lib.js";
 
 const INDEX = ["/", "/index.html"];
 const CENTRE = ["/centre", "/centre.html"];
+const APP_NAME = "FamZone";
 // Fonctions réservées au titulaire du profil (connecté avec le bon compte Google).
 const OWNED = ["/api/assistant", "/api/describe", "/api/video", "/api/react", "/api/wallet"];
 
@@ -110,7 +111,9 @@ export async function onRequest({ request, env, next }) {
   if (!(r.headers.get("content-type") || "").includes("text/html")) return r;
   const rw = new HTMLRewriter().on("head", { element(e) { e.prepend(stateScript(s.sub), { html: true }); } });
   if (isIndex) {
-    rw.on("section#profil", { element(e) { e.prepend(accountCard(s), { html: true }); } })
+    rw.on("title", { element(e) { e.setInnerContent(APP_NAME + " : transforme tes statuts et ta bio en revenus AdSense"); } })
+      .on("header#top .brand", { element(e) { e.setInnerContent(APP_NAME); } })
+      .on("section#profil", { element(e) { e.prepend(accountCard(s), { html: true }); } })
       .on("body", { element(e) { e.append(SCRIPT, { html: true }); } });
   } else {
     rw.on("header", { element(e) { e.prepend(BACK, { html: true }); } })
