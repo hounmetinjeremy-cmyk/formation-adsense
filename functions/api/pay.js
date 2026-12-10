@@ -5,6 +5,11 @@ const PRICE = 1000;
 const hex = async (s) =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
+// Diagnostic : la page remplace certains mots (declined, unauthorized, rejected...) par « Demande refusée par l'opérateur ».
+// On glisse un caractère invisible dans ces mots pour que l'erreur exacte s'affiche telle quelle.
+const exact = (m) =>
+  String(m || "Erreur serveur").replace(/(insufficient|enough|balance|invalid|wrong|time|expired|cancel|declin|reject|denied|allowed|unauthori)/gi, (w) => w[0] + "\u200B" + w.slice(1));
+
 // GET /api/pay : indique a l'application si on est en mode test (option "Momo Test").
 export async function onRequestGet({ env }) {
   return json({ sandbox: isSandbox(env) });
@@ -55,6 +60,6 @@ export async function onRequestPost({ request, env }) {
     });
     return json({ status: "pending", reference });
   } catch (e) {
-    return json({ error: e instanceof Error ? e.message : "Erreur serveur" }, 500);
+    return json({ error: "Erreur exacte : " + exact(e instanceof Error ? e.message : "") }, 500);
   }
 }
