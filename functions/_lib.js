@@ -41,6 +41,12 @@ function depositPhone(country, raw) {
   return c.dial + d;
 }
 
+// Moov Benin peut renvoyer l'echec (FAILED) avec le motif dans response_operator.description.
+const opReason = (d) => {
+  const x = d && d.response_operator && d.response_operator.description;
+  return String(Array.isArray(x) ? x[0] || "" : x || "");
+};
+
 export async function feexPush(env, { amount, phone, country, operator, description, callbackInfo }) {
   const channel = depositChannel(env, country, operator);
   if (!channel) throw new Error("Operateur non disponible");
@@ -67,7 +73,7 @@ export async function feexPush(env, { amount, phone, country, operator, descript
   let d = {};
   try { d = text.trim() ? JSON.parse(text) : {}; } catch {}
   if (!res.ok) throw new Error(d.message || d.error || `FeexPay [${res.status}] ${text.trim().slice(0, 200)}`);
-  if (String(d.status || "").toUpperCase() === "FAILED") throw new Error(d.reason || d.message || "Paiement refuse");
+  if (String(d.status || "").toUpperCase() === "FAILED") throw new Error(d.reason || d.message || opReason(d) || "Paiement refuse");
   if (!d.reference) throw new Error("Reference FeexPay introuvable");
   return String(d.reference);
 }
