@@ -1,4 +1,5 @@
 import { json, clean, configured, isSandbox, feexPush, sb } from "../_lib.js";
+import { ngnAmount, feexBankTransfer } from "../_ng.js";
 
 const PRICE = 1000;
 
@@ -10,12 +11,15 @@ const hex = async (s) =>
 const exact = (m) =>
   String(m || "Erreur serveur").replace(/(insufficient|enough|balance|invalid|wrong|time|expired|cancel|declin|reject|denied|allowed|unauthori)/gi, (w) => w[0] + "\u200B" + w.slice(1));
 
-// GET /api/pay : indique a l'application si on est en mode test (option "Momo Test").
+// GET /api/pay : mode test (option "Momo Test") et prix en nairas pour le Nigeria (converti du prix en FCFA).
 export async function onRequestGet({ env }) {
-  return json({ sandbox: isSandbox(env) });
+  let ngn = null;
+  try { ngn = await ngnAmount(env, PRICE); } catch {}
+  return json({ sandbox: isSandbox(env), ngn });
 }
 
-// POST /api/pay { code, secret, pseudo, referrer_code, country, operator, phone } : paiement Mobile Money de 1 000 FCFA.
+// POST /api/pay { code, secret, pseudo, referrer_code, country, operator, phone } : paiement de 1 000 FCFA.
+// Mobile Money (Benin, Togo, Cote d'Ivoire, Congo, Senegal, Burkina) ou virement bancaire en nairas (Nigeria).
 export async function onRequestPost({ request, env }) {
   try {
     if (!configured(env)) {
@@ -50,15 +54,25 @@ export async function onRequestPost({ request, env }) {
     }
     if (p.paid) return json({ status: "approved" });
 
-    const reference = await feexPush(env, {
-      amount: PRICE, phone: b.phone, country: String(b.country || ""), operator: String(b.operator || ""),
-      description: "Formation AdSense", callbackInfo: code,
-    });
+    let reference;
+    let extra = {};
+    if (String(b.country || "") === "ng") {
+      // Nigeria : le prix en FCFA est converti en nairas ; le client vire ce montant sur un compte temporaire.
+      const amount = await ngnAmount(env, PRICE);
+      const t = await feexBankTransfer(env, { amount, description: "Formation AdSense", callbackInfo: code });
+      reference = t.reference;
+      extra = { bank: t.bank, amount_expected: t.amount_expected, currency: "NGN" };
+    } else {
+      reference = await feexPush(env, {
+        amount: PRICE, phone: b.phone, country: String(b.country || ""), operator: String(b.operator || ""),
+        description: "Formation AdSense", callbackInfo: code,
+      });
+    }
     await sb(env, "/rest/v1/payments", {
       method: "POST",
       body: { user_id: p.id, amount: PRICE, provider_ref: reference, referrer_code: ref || null },
     });
-    return json({ status: "pending", reference });
+    return json({ status: "pending", reference, ...extra });
   } catch (e) {
     return json({ error: "Erreur exacte : " + exact(e instanceof Error ? e.message : "") }, 500);
   }
