@@ -3,7 +3,7 @@
 (function () {
   if (typeof COUNTRIES === "undefined" || typeof API === "undefined") return;
   var NF = function (n) { return Number(n).toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " "); };
-  var ngn = null, box = null, tick = 0;
+  var ngn = null, box = null, tick = 0, BUSY = false;
   if (!COUNTRIES.some(function (c) { return c.id === "ng"; })) {
     COUNTRIES.push({ id: "ng", flag: "\uD83C\uDDF3\uD83C\uDDEC", name: "Nigeria", dial: "234", len: 0, ph: "", ops: [["Virement bancaire", "bank_transfer_ng"]] });
   }
@@ -17,7 +17,7 @@
     if (lab) lab.style.display = ng ? "none" : "";
     var b = document.querySelector("#pay .amt b");
     if (b && !S.paid) b.textContent = ng ? (ngn ? NF(ngn) + " NGN" : "Calcul en cours") : "1 000 FCFA";
-    $("paybtn").textContent = ng ? (ngn ? "PAYER " + NF(ngn) + " NGN" : "PAYER") : "PAYER 1 000 FCFA";
+    if (!BUSY) $("paybtn").textContent = ng ? (ngn ? "PAYER " + NF(ngn) + " NGN" : "PAYER") : "PAYER 1 000 FCFA";
     if (noteEl) noteEl.textContent = ng ? "Tu recevras un numéro de compte : fais le virement depuis l’application de ta banque. Montant converti depuis 1 000 FCFA au taux du jour." : NOTE0;
   }
 
@@ -140,6 +140,39 @@
   }
   var pay0 = $("paybtn").onclick;
   $("paybtn").onclick = function (e) { return cid === "ng" ? payNG() : pay0.call(this, e); };
+
+  /* Bouton Payer : animation pendant l'envoi de la demande (le bouton est desactive par la page). */
+  var btn = $("paybtn");
+  function setBusy(on) {
+    BUSY = on;
+    if (on) {
+      btn.dataset.label = btn.textContent;
+      btn.textContent = "";
+      var sp = document.createElement("span");
+      sp.className = "spin";
+      sp.style.cssText = "display:inline-block;width:16px;height:16px;margin:0 10px -3px 0;border:3px solid rgba(255,255,255,.4);border-top-color:#fff";
+      btn.appendChild(sp);
+      btn.appendChild(document.createTextNode("Envoi en cours…"));
+    } else {
+      btn.textContent = btn.dataset.label || "PAYER 1 000 FCFA";
+      toggle();
+    }
+  }
+  new MutationObserver(function () {
+    if (btn.disabled && !BUSY) setBusy(true);
+    else if (!btn.disabled && BUSY) setBusy(false);
+  }).observe(btn, { attributes: true, attributeFilter: ["disabled"] });
+
+  /* Pendant l'attente de la validation, on garde le formulaire cache : sinon le client peut cliquer une 2e fois
+     et envoyer une 2e demande, ce qui bloque la premiere chez l'operateur. */
+  var render0 = render;
+  render = function () {
+    render0();
+    if ($("wait").style.display === "block") $("payform").style.display = "none";
+  };
+  var wp = document.createElement("p");
+  wp.textContent = "La notification peut mettre jusqu’à 2 minutes à arriver, surtout avec MOOV. Ne relance pas tout de suite : une 2e demande peut bloquer la première.";
+  $("wait").insertBefore(wp, $("cancelwait"));
 
   fetch("/api/pay").then(function (r) { return r.json(); }).then(function (d) {
     if (d && d.ngn) ngn = d.ngn;
