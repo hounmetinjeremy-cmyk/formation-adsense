@@ -39,7 +39,7 @@ async function landing(env, url) {
   return new Response(r.body, { status: 200, headers: h });
 }
 
-export async function onRequest({ request, env, next }) {
+export async function onRequest({ request, env, next, waitUntil }) {
   const url = new URL(request.url);
   const p = url.pathname;
 
@@ -61,30 +61,25 @@ export async function onRequest({ request, env, next }) {
   }
 
   // Paiement : réservé aux connectés ; le profil est lié au compte Google qui paie ; 5 essais par heure et par compte.
+  // Les deux vérifications se font en même temps, et le lien profil/compte est enregistré après la réponse (la demande
+  // Mobile Money part plus vite : le client n'attend plus ces opérations).
   if (p === "/api/pay" && request.method === "POST") {
     const s = await readSession(env, request);
     if (!s) return json({ error: "Connecte-toi avec Google d’abord" }, 401);
-    try {
-      const mine = (await sb(env, `/rest/v1/profiles?google_sub=eq.${encodeURIComponent(s.sub)}&select=id`)) || [];
-      if (mine.length) {
-        const since = new Date(Date.now() - 3600e3).toISOString();
-        const rows = (await sb(env, `/rest/v1/payments?user_id=in.(${mine.map((x) => x.id).join(",")})&created_at=gte.${encodeURIComponent(since)}&select=id`)) || [];
-        if (rows.length >= 5) return json({ error: "Trop d’essais. Réessaie dans une heure." }, 429);
-      }
-    } catch {}
     let code = "";
     try { code = clean((await bodyOf(request)).code); } catch {}
-    if (code) {
-      try {
-        const [pr] = (await sb(env, `/rest/v1/profiles?ref_code=eq.${code}&select=id,google_sub`)) || [];
-        if (pr && pr.google_sub && pr.google_sub !== s.sub) {
-          return json({ error: "Ce profil appartient à un autre compte Google. Recharge la page, puis réessaie." }, 409);
-        }
-      } catch {}
-    }
+    const [tooMany, otherOwner] = await Promise.all([
+      sb(env, "/rest/v1/rpc/pay_attempts", { method: "POST", body: { p_sub: s.sub } }).then((n) => Number(n) >= 5).catch(() => false),
+      code
+        ? sb(env, `/rest/v1/profiles?ref_code=eq.${code}&select=google_sub`).then(([pr]) => !!(pr && pr.google_sub && pr.google_sub !== s.sub)).catch(() => false)
+        : Promise.resolve(false),
+    ]);
+    if (tooMany) return json({ error: "Trop d’essais. Réessaie dans une heure." }, 429);
+    if (otherOwner) return json({ error: "Ce profil appartient à un autre compte Google. Recharge la page, puis réessaie." }, 409);
     const r = await next();
     if (r.ok && code) {
-      try { await sb(env, `/rest/v1/profiles?ref_code=eq.${code}&google_sub=is.null`, { method: "PATCH", body: { google_sub: s.sub, google_email: s.email } }); } catch {}
+      const link = sb(env, `/rest/v1/profiles?ref_code=eq.${code}&google_sub=is.null`, { method: "PATCH", body: { google_sub: s.sub, google_email: s.email } }).catch(() => {});
+      if (typeof waitUntil === "function") waitUntil(link); else await link;
     }
     return r;
   }
