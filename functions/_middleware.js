@@ -1,7 +1,8 @@
 // Connexion Google obligatoire, paiement obligatoire pour le centre, boutons Déconnexion et Retour, ajouts au chat du centre,
 // protection des fonctions serveur (le compte Google doit correspondre au profil utilisé),
 // compte connecté affiché dans Profil, un profil (code parrain + secret) par compte Google, même sur le même téléphone,
-// page d’accueil publique (référencement Google) à la racine pour les visiteurs non connectés, et nom « FamZone » affiché dans l’application.
+// page d’accueil publique (référencement Google) à la racine pour les visiteurs non connectés, nom « FamZone » affiché dans l’application,
+// et accès gratuit pour les comptes listés dans FREE_ACCESS_EMAILS (voir api/free.js).
 // Les pages index.html et centre.html ne sont pas modifiées : les ajouts sont faits à l’envoi.
 // Pour tout désactiver : supprimer ce fichier.
 import { readSession } from "./_session.js";
@@ -16,9 +17,8 @@ const OWNED = ["/api/assistant", "/api/describe", "/api/video", "/api/react", "/
 const BACK = '<a class="ico" href="/" aria-label="Retour" style="text-decoration:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>';
 const esc = (t) => String(t || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const accountCard = (s) => `<div class="card"><h2>Compte connecté</h2><p style="margin:6px 0 2px;font-weight:700">${esc(s.name || s.email)}</p><p style="margin:0 0 12px;color:#64748B;font-size:.9rem;word-break:break-all">${esc(s.email)}</p><button class="btn o" id="fa-logout">Se déconnecter</button></div>`;
-// Déconnexion ; redirection si le paiement manque ; une fois payé, on cache le montant à payer (« Ton accès est activé »).
-// Le dernier script (pay-extras.js) ajoute le paiement par virement bancaire au Nigeria.
-const SCRIPT = '<script>document.getElementById("fa-logout").onclick=function(){fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({logout:true})}).finally(function(){location.href="/connexion.html?out=1"})};(function(){var r0=render;render=function(){r0();var a=document.querySelector("#pay .amt"),h=document.querySelector("#pay h2");if(a)a.style.display=S.paid?"none":"";if(h)h.textContent=S.paid?"Ton accès est activé ✅":"Accès à la formation"}})();if(/[?&]needpay=1/.test(location.search)){S.paid=false;save();go("formation")}render();</script><script src="/pay-extras.js"></script>';
+// Déconnexion ; redirection si le paiement manque ; une fois payé, on cache le montant à payer ; accès gratuit pour les comptes autorisés.
+const SCRIPT = '<script>document.getElementById("fa-logout").onclick=function(){fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({logout:true})}).finally(function(){location.href="/connexion.html?out=1"})};(function(){var r0=render;render=function(){r0();var a=document.querySelector("#pay .amt"),h=document.querySelector("#pay h2");if(a)a.style.display=S.paid?"none":"";if(h)h.textContent=S.paid?"Ton accès est activé ✅":"Accès à la formation"}})();if(/[?&]needpay=1/.test(location.search)){S.paid=false;save();go("formation")}render();if(!S.paid){post("/api/free",{code:S.code,secret:S.secret,pseudo:S.pseudo}).then(function(r){if(r&&r.status==="approved"){S.paid=true;save();render();loadWallet()}}).catch(function(){})}</script>';
 // Liens cliquables, vidéo, textes à copier et réactions emoji dans le chat (voir centre-extras.js).
 const EXTRAS = '<script src="/centre-extras.js" defer></script>';
 
