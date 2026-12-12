@@ -160,14 +160,16 @@ export async function sb(env, path, { method = "GET", body, prefer } = {}) {
 
 // Confirme un paiement aupres de Feexpay puis le marque 'approved' :
 // le trigger SQL active l'acces et credite 1 piece (500 FCFA) au parrain.
+// Un paiement annule ou expire (cancelled / expired / failed) est re-verifie : si l'argent est quand meme arrive
+// chez Feexpay (paiement tardif), l'acces est active. Sinon il reste en echec, il ne reste jamais 'pending' pour toujours.
 export async function settle(env, reference) {
   const [pay] = (await sb(env, `/rest/v1/payments?provider_ref=eq.${encodeURIComponent(reference)}&select=id,status,amount`)) || [];
   if (!pay) return { status: "unknown" };
   if (pay.status === "approved") return { status: "approved" };
-  if (pay.status === "failed") return { status: "failed" };
   const s = await feexStatus(env, reference);
-  const set = (status) => sb(env, `/rest/v1/payments?id=eq.${pay.id}&status=eq.pending`, { method: "PATCH", body: { status } });
+  const set = (status) => sb(env, `/rest/v1/payments?id=eq.${pay.id}&status=in.(pending,failed,cancelled,expired)`, { method: "PATCH", body: { status } });
   if (s.status === "SUCCESSFUL" && (s.amount == null || s.amount >= pay.amount)) { await set("approved"); return { status: "approved" }; }
+  if (pay.status !== "pending") return { status: "failed" };
   if (s.status === "FAILED") { await set("failed"); return { status: "failed" }; }
   return { status: "pending" };
 }
