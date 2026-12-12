@@ -158,12 +158,16 @@ export async function sb(env, path, { method = "GET", body, prefer } = {}) {
   return d;
 }
 
+// Duree maximale d'attente d'un paiement Mobile Money (la demande sur le telephone ne dure pas plus) ;
+// les virements bancaires (references AG_...) sont plus longs et expirent apres 40 minutes (tache planifiee Supabase).
+const MM_WAIT_MS = 90 * 1000;
+
 // Confirme un paiement aupres de Feexpay puis le marque 'approved' :
 // le trigger SQL active l'acces et credite 1 piece (500 FCFA) au parrain.
 // Un paiement annule ou expire (cancelled / expired / failed) est re-verifie : si l'argent est quand meme arrive
 // chez Feexpay (paiement tardif), l'acces est active. Sinon il reste en echec, il ne reste jamais 'pending' pour toujours.
 export async function settle(env, reference) {
-  const [pay] = (await sb(env, `/rest/v1/payments?provider_ref=eq.${encodeURIComponent(reference)}&select=id,status,amount`)) || [];
+  const [pay] = (await sb(env, `/rest/v1/payments?provider_ref=eq.${encodeURIComponent(reference)}&select=id,status,amount,created_at`)) || [];
   if (!pay) return { status: "unknown" };
   if (pay.status === "approved") return { status: "approved" };
   const s = await feexStatus(env, reference);
@@ -171,5 +175,7 @@ export async function settle(env, reference) {
   if (s.status === "SUCCESSFUL" && (s.amount == null || s.amount >= pay.amount)) { await set("approved"); return { status: "approved" }; }
   if (pay.status !== "pending") return { status: "failed" };
   if (s.status === "FAILED") { await set("failed"); return { status: "failed" }; }
+  const isBank = String(reference).startsWith("AG_");
+  if (!isBank && Date.now() - new Date(pay.created_at).getTime() > MM_WAIT_MS) { await set("expired"); return { status: "failed" }; }
   return { status: "pending" };
 }
