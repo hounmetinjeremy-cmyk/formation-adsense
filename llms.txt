@@ -1,11 +1,14 @@
 # FamZone
 
-> FamZone est une formation en ligne en français (https://famzone.site). Elle accompagne pas à pas la création d’un site de publication et la diffusion de publicités avec Monetag ou Google AdSense. Accès : 1 000 FCFA, paiement unique par Mobile Money (MTN ou Moov).
+> FamZone est une formation en ligne en français (https://famzone.site). Elle accompagne pas à pas la création d’un site de publication et la diffusion de publicités avec Monetag ou Google AdSense. Accès : 1 500 FCFA, paiement unique par Mobile Money (MTN ou Moov).
+
+## Pour qui
+Pensée surtout pour les femmes qui publient des statuts sur WhatsApp, Facebook et Snapchat et veulent faire venir ces vues vers leur propre site ; ouverte à toutes les personnes de 18 ans et plus.
 
 ## Ce que le service propose
 - Vidéos et tutoriels pas à pas.
 - Un coach guidé par intelligence artificielle qui accompagne jusqu’à la mise en ligne du site.
-- Réservé aux personnes de 18 ans et plus. FamZone est indépendant de Google et de Monetag.
+- FamZone est indépendant de Google et de Monetag.
 
 ## Validation des régies publicitaires
 Monetag annonce une validation en moins de 24 heures ; Google AdSense prend généralement quelques jours, parfois 2 à 4 semaines.
