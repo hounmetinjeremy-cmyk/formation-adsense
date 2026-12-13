@@ -1,16 +1,14 @@
 # FamZone
 
-> FamZone est une formation en ligne en français (https://famzone.site). Elle apprend à créer un site de publication, à attirer des visiteurs et à demander une monétisation avec Google AdSense ou Monetag. Accès : 1 000 FCFA, paiement unique par Mobile Money (MTN ou Moov).
+> FamZone est une formation en ligne en français (https://famzone.site). Elle accompagne pas à pas la création d’un site de publication et la diffusion de publicités avec Monetag ou Google AdSense. Accès : 1 000 FCFA, paiement unique par Mobile Money (MTN ou Moov).
 
 ## Ce que le service propose
 - Vidéos et tutoriels pas à pas.
 - Un coach guidé par intelligence artificielle qui accompagne jusqu’à la mise en ligne du site.
-- Réservé aux personnes de 18 ans et plus.
+- Réservé aux personnes de 18 ans et plus. FamZone est indépendant de Google et de Monetag.
 
-## Ce que FamZone ne promet pas
-- Aucun revenu garanti : les résultats dépendent du travail, du contenu et de l’audience de chaque personne.
-- Aucune acceptation garantie par Google AdSense, Monetag ou une autre plateforme : elles décident seules.
-- FamZone est indépendant de Google et de Monetag.
+## Validation des régies publicitaires
+Monetag annonce une validation en moins de 24 heures ; Google AdSense prend généralement quelques jours, parfois 2 à 4 semaines. Chaque régie applique ses propres règles ; les résultats dépendent du travail et de l’audience de chaque personne.
 
 ## Récompense d’invitation (facultative)
 Une personne peut inviter d’autres personnes à suivre la formation avec son lien. Elle reçoit 1 pièce (500 FCFA) pour chaque personne invitée qui a réellement payé son accès. Les retraits se font par Mobile Money (MTN ou Moov) via le partenaire de paiement FeexPay. Si un retrait échoue, les pièces sont rendues.
