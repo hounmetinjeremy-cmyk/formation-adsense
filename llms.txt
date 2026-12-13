@@ -8,7 +8,7 @@
 - Réservé aux personnes de 18 ans et plus. FamZone est indépendant de Google et de Monetag.
 
 ## Validation des régies publicitaires
-Monetag annonce une validation en moins de 24 heures ; Google AdSense prend généralement quelques jours, parfois 2 à 4 semaines. Chaque régie applique ses propres règles ; les résultats dépendent du travail et de l’audience de chaque personne.
+Monetag annonce une validation en moins de 24 heures ; Google AdSense prend généralement quelques jours, parfois 2 à 4 semaines.
 
 ## Récompense d’invitation (facultative)
 Une personne peut inviter d’autres personnes à suivre la formation avec son lien. Elle reçoit 1 pièce (500 FCFA) pour chaque personne invitée qui a réellement payé son accès. Les retraits se font par Mobile Money (MTN ou Moov) via le partenaire de paiement FeexPay. Si un retrait échoue, les pièces sont rendues.
