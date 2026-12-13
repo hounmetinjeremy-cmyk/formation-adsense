@@ -1,7 +1,7 @@
 import { json, clean, configured, isSandbox, feexPush, sb } from "../_lib.js";
 import { ngnAmount, feexBankTransfer } from "../_ng.js";
 
-const PRICE = 1000;
+const PRICE = 1500;
 
 const hex = async (s) =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -18,7 +18,7 @@ export async function onRequestGet({ env }) {
   return json({ sandbox: isSandbox(env), ngn });
 }
 
-// POST /api/pay { code, secret, pseudo, referrer_code, country, operator, phone } : paiement de 1 000 FCFA.
+// POST /api/pay { code, secret, pseudo, referrer_code, country, operator, phone } : paiement de 1 500 FCFA.
 // Mobile Money (Benin, Togo, Cote d'Ivoire, Congo, Senegal, Burkina) ou virement bancaire en nairas (Nigeria).
 export async function onRequestPost({ request, env }) {
   try {
