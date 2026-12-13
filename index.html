@@ -60,7 +60,7 @@ section{display:none}section.on{display:block}
   <div class="srcs"><span>Statut WhatsApp</span><span>Statut Facebook</span><span>Lien en bio TikTok</span></div>
   <div class="free">Sans abonnés : ce sont tes vues qui comptent.</div>
   <p>Crée ta page, partage ton lien, fais venir des visiteurs et monétise-les avec Google AdSense, étape par étape.</p>
-  <div class="price">1 000 FCFA</div><p>Accès à vie, paiement Mobile Money.</p>
+  <div class="price">1 500 FCFA</div><p>Accès à vie, paiement Mobile Money.</p>
   <button class="btn w" id="enter">Accéder au centre de formation</button></div>
  <div class="card"><h2>Ce que tu obtiens</h2><ul class="c">
   <li>Une page prête pour Google, avec les pages obligatoires</li><li>Des niches rentables à exploiter</li>
@@ -70,7 +70,7 @@ section{display:none}section.on{display:block}
 
 <section id="formation">
  <div class="card" id="pay"><h2>Accès à la formation</h2>
-  <div class="amt"><span>Montant à payer</span><b>1 000 FCFA</b></div>
+  <div class="amt"><span>Montant à payer</span><b>1 500 FCFA</b></div>
   <div id="payform">
    <label>Ton pays</label>
    <button type="button" class="sel" id="cbtn"><span id="cflag" style="font-size:22px"></span><span class="grow" id="cname"></span><span class="mut" id="cdial"></span><span class="mut">▾</span></button>
@@ -80,11 +80,11 @@ section{display:none}section.on{display:block}
    <p class="hint" id="sbhint" style="display:none">Mode test : choisis MTN et utilise le numéro de test 0197000000.</p>
    <label for="ref">Code parrain (facultatif)</label><input id="ref" placeholder="Code de ton parrain">
    <div class="err" id="perr"></div>
-   <button class="btn round" id="paybtn">PAYER 1 000 FCFA</button>
+   <button class="btn round" id="paybtn">PAYER 1 500 FCFA</button>
    <p class="note">Tu recevras une demande sur ton téléphone : valide-la avec ton code Mobile Money. Paiement sécurisé.</p>
   </div>
   <div class="wait" id="wait"><b>Valide le paiement sur ton téléphone</b>
-   <p>Une demande Mobile Money de 1 000 FCFA t'a été envoyée. Dès qu'elle est validée, ton accès s'active tout seul.</p>
+   <p>Une demande Mobile Money de 1 500 FCFA t'a été envoyée. Dès qu'elle est validée, ton accès s'active tout seul.</p>
    <div class="spin"></div><button class="lnk" id="cancelwait">Annuler l'attente</button></div>
   <div class="msg" id="paymsg"></div>
   <a class="btn round" id="gocentre" href="centre.html" style="display:none">ENTRER DANS LE CENTRE DE FORMATION</a>
@@ -103,7 +103,7 @@ section{display:none}section.on{display:block}
    <button class="btn" id="wbtn">Demander un retrait</button><div class="msg" id="wmsg"></div>
   </div></div>
  <div class="card"><h2>Simulateur de gains</h2><label for="sim">Nombre de filleuls : <b id="simn">10</b></label>
-  <input id="sim" type="range" min="1" max="200" value="10"><div class="big" id="simv">5 000 FCFA</div><p>500 FCFA par filleul qui paie 1 000 FCFA.</p></div>
+  <input id="sim" type="range" min="1" max="200" value="10"><div class="big" id="simv">5 000 FCFA</div><p>500 FCFA par filleul qui paie 1 500 FCFA.</p></div>
  <div class="card"><h2>Historique</h2><div id="hist"></div></div>
 </section>
 
@@ -131,7 +131,7 @@ section{display:none}section.on{display:block}
 <script>
 /* Paiement : /api/pay et /api/verify. Portefeuille : /api/wallet (pièces = parrainages validés côté serveur).
    Le code parrain est public ; le portefeuille est protégé par un secret privé stocké dans ce navigateur. */
-const CONFIG={PRICE:1000,COIN:500};
+const CONFIG={PRICE:1500,COIN:500};
 const KEY="fa_state_v1";
 const COUNTRIES=[
  {id:"bj",flag:"🇧🇯",name:"Bénin",dial:"229",len:10,ph:"01XXXXXXXX",ops:[["MTN","mtn_open"],["MOOV","moov"],["CELTIIS","sbin"]]},
