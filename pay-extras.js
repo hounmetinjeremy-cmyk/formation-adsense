@@ -16,9 +16,9 @@
     if (ph) ph.style.display = ng ? "none" : "";
     if (lab) lab.style.display = ng ? "none" : "";
     var b = document.querySelector("#pay .amt b");
-    if (b && !S.paid) b.textContent = ng ? (ngn ? NF(ngn) + " NGN" : "Calcul en cours") : "1 000 FCFA";
-    if (!BUSY) $("paybtn").textContent = ng ? (ngn ? "PAYER " + NF(ngn) + " NGN" : "PAYER") : "PAYER 1 000 FCFA";
-    if (noteEl) noteEl.textContent = ng ? "Tu recevras un numéro de compte : fais le virement depuis l’application de ta banque. Montant converti depuis 1 000 FCFA au taux du jour." : NOTE0;
+    if (b && !S.paid) b.textContent = ng ? (ngn ? NF(ngn) + " NGN" : "Calcul en cours") : "1 500 FCFA";
+    if (!BUSY) $("paybtn").textContent = ng ? (ngn ? "PAYER " + NF(ngn) + " NGN" : "PAYER") : "PAYER 1 500 FCFA";
+    if (noteEl) noteEl.textContent = ng ? "Tu recevras un numéro de compte : fais le virement depuis l’application de ta banque. Montant converti depuis 1 500 FCFA au taux du jour." : NOTE0;
   }
 
   var drawPay0 = drawPay;
@@ -154,7 +154,7 @@
       btn.appendChild(sp);
       btn.appendChild(document.createTextNode("Envoi en cours…"));
     } else {
-      btn.textContent = btn.dataset.label || "PAYER 1 000 FCFA";
+      btn.textContent = btn.dataset.label || "PAYER 1 500 FCFA";
       toggle();
     }
   }
