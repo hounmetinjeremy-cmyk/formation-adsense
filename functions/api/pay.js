@@ -2,6 +2,8 @@ import { json, clean, configured, isSandbox, feexPush, sb } from "../_lib.js";
 import { ngnAmount, feexBankTransfer } from "../_ng.js";
 
 const PRICE = 1500;
+// Mobile Money : 1475 envoyé à FeexPay + 1,7 % de frais = environ 1500 payés par le client.
+const MOMO_AMOUNT = 1475;
 
 const hex = async (s) =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -55,6 +57,7 @@ export async function onRequestPost({ request, env }) {
     if (p.paid) return json({ status: "approved" });
 
     let reference;
+    let charged = PRICE;
     let extra = {};
     if (String(b.country || "") === "ng") {
       // Nigeria : le prix en FCFA est converti en nairas ; le client vire ce montant sur un compte temporaire.
@@ -63,14 +66,15 @@ export async function onRequestPost({ request, env }) {
       reference = t.reference;
       extra = { bank: t.bank, amount_expected: t.amount_expected, currency: "NGN" };
     } else {
+      charged = MOMO_AMOUNT;
       reference = await feexPush(env, {
-        amount: PRICE, phone: b.phone, country: String(b.country || ""), operator: String(b.operator || ""),
+        amount: MOMO_AMOUNT, phone: b.phone, country: String(b.country || ""), operator: String(b.operator || ""),
         description: "Formation AdSense", callbackInfo: code,
       });
     }
     await sb(env, "/rest/v1/payments", {
       method: "POST",
-      body: { user_id: p.id, amount: PRICE, provider_ref: reference, referrer_code: ref || null },
+      body: { user_id: p.id, amount: charged, provider_ref: reference, referrer_code: ref || null },
     });
     return json({ status: "pending", reference, ...extra });
   } catch (e) {
