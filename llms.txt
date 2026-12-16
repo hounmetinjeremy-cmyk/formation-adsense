@@ -5,6 +5,7 @@
 ## À savoir
 - C’est un service réel : prix affiché avant l’achat, conditions, confidentialité et remboursement publics.
 - FamZone peut t’aider à gagner de l’argent avec les publicités de ton site, mais ne garantit ni revenus ni délai : les résultats dépendent de ton travail et de ton audience.
+- Programme d’invitation facultatif : le formateur attribue des points aux personnes qui invitent d’autres personnes à suivre la formation, et ces points peuvent être convertis en argent par Mobile Money. Les détails sont réservés aux membres connectés.
 
 ## Pages
 - Comment fonctionne FamZone : https://famzone.site/comment-ca-marche
