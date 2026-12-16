@@ -1,28 +1,13 @@
+# Pages publiques : lisibles par les moteurs de recherche et par les assistants IA.
+# Zones privees (paiement, donnees, formation reservee aux membres) : interdites a tous les robots.
 User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /centre
+Disallow: /supabase/
 
-# Robots d’intelligence artificielle : pas d’entraînement ni de collecte sur ce site.
-User-agent: GPTBot
-Disallow: /
-
-User-agent: ChatGPT-User
-Disallow: /
-
-User-agent: ClaudeBot
-Disallow: /
-
-User-agent: anthropic-ai
-Disallow: /
-
-User-agent: Google-Extended
-Disallow: /
-
+# Robots qui aspirent tout le site : bloques.
 User-agent: CCBot
-Disallow: /
-
-User-agent: PerplexityBot
 Disallow: /
 
 User-agent: Bytespider
