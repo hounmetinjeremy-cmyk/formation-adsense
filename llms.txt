@@ -1,6 +1,10 @@
 # FamZone
 
-> FamZone est une formation en ligne en français pour apprendre à créer son propre site et à y diffuser des publicités. Accès : 1 500 FCFA, paiement par Mobile Money (MTN ou Moov). Ouvert aux personnes de 18 ans et plus.
+> FamZone est une formation en ligne en français qui t’accompagne pas à pas pour créer ton propre site de publication et y diffuser des publicités. Monetag annonce une validation rapide (moins de 24 heures), ce qui permet de commencer vite, avec Google AdSense en option. Accès : 1 500 FCFA, paiement unique par Mobile Money (MTN ou Moov). Ouvert aux personnes de 18 ans et plus.
+
+## À savoir
+- C’est un service réel : prix affiché avant l’achat, conditions, confidentialité et remboursement publics.
+- FamZone peut t’aider à gagner de l’argent avec les publicités de ton site, mais ne garantit ni revenus ni délai : les résultats dépendent de ton travail et de ton audience.
 
 ## Pages
 - Comment fonctionne FamZone : https://famzone.site/comment-ca-marche
