@@ -106,7 +106,7 @@
         recognized ? "TEXTE LU AUTOMATIQUEMENT (OCR) :\n" + recognized : "",
         extra ? "DESCRIPTION VISUELLE :\n" + extra : ""
       ].filter(Boolean).join("\n\n");
-      const full = [msg, captureContext ? "Capture d’écran :\n" + captureContext : ""].filter(Boolean).join("\n\n").slice(0, 900);
+      const full = [msg, captureContext ? "Capture d’écran :\n" + captureContext : ""].filter(Boolean).join("\n\n").slice(0, 6500);
       const d = await api("/api/assistant", { message: full });
       t.remove();
       bubble("assistant", d.reply || "…", d.items);
