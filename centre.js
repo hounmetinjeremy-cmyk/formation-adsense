@@ -10,6 +10,8 @@
   const code = String(S.code || "").trim();
   let busy = false;
   let shot = null;
+  let ocrText = "";
+  let ocrPending = false;
 
   const MODULES = [
     ["1", "Créer mon blog Blogger", "Comment créer mon blog Blogger étape par étape ?"],
@@ -72,17 +74,20 @@
 
   function lock(v) {
     busy = v;
-    sendBtn.disabled = v || !input.value.trim();
+    sendBtn.disabled = v || (!input.value.trim() && !shot);
   }
 
   async function send(text) {
     const msg = String(text == null ? input.value : text).trim();
     if (busy) return;
+    
     if (!msg && !shot) return;
     if (!code) { toast("Ouvre l’application et active ton accès."); return; }
     const img = shot;
+    const recognized = ocrText;
     input.value = "";
     shot = null;
+    ocrText = "";
     thumbs.innerHTML = "";
     lock(true);
     bubble("user", msg || "Voici ma capture d’écran", null, img);
@@ -90,10 +95,18 @@
     try {
       let extra = "";
       if (img) {
-        const d = await api("/api/describe", { image: img });
-        extra = String(d.text || "").trim();
+        try {
+          const d = await api("/api/describe", { image: img });
+          extra = String(d.text || "").trim();
+        } catch (err) {
+          console.warn("Description visuelle indisponible :", err);
+        }
       }
-      const full = [msg, extra ? "Capture d’écran : " + extra : ""].filter(Boolean).join("\n\n");
+      const captureContext = [
+        recognized ? "TEXTE LU AUTOMATIQUEMENT (OCR) :\n" + recognized : "",
+        extra ? "DESCRIPTION VISUELLE :\n" + extra : ""
+      ].filter(Boolean).join("\n\n");
+      const full = [msg, captureContext ? "Capture d’écran :\n" + captureContext : ""].filter(Boolean).join("\n\n").slice(0, 6500);
       const d = await api("/api/assistant", { message: full });
       t.remove();
       bubble("assistant", d.reply || "…", d.items);
@@ -142,21 +155,45 @@
     if (!f) return;
     const im = new Image();
     im.onload = () => {
-      const k = Math.min(1, 1024 / Math.max(im.width, im.height));
+      const k = Math.min(1, 1800 / Math.max(im.width, im.height));
       const c = document.createElement("canvas");
       c.width = Math.round(im.width * k);
       c.height = Math.round(im.height * k);
       c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
       URL.revokeObjectURL(im.src);
-      shot = c.toDataURL("image/jpeg", 0.7);
-      thumbs.innerHTML = '<img src="' + shot + '" alt="capture">';
+      shot = c.toDataURL("image/jpeg", 0.85);
+      ocrText = "";
+      const thisShot = shot;
+      ocrPending = true;
+      thumbs.innerHTML = '<img src="' + shot + '" alt="capture">' +
+        '<span id="ocrStatus" style="font-size:12px;color:#64748B;align-self:center">Lecture du texte…</span>';
       sendBtn.disabled = false;
+      if (window.Tesseract) {
+        window.Tesseract.recognize(shot, "fra+eng", { logger: function (m) {
+          const status = document.getElementById("ocrStatus");
+          if (status && m.status === "recognizing text") status.textContent = "Lecture… " + Math.round((m.progress || 0) * 100) + "%";
+        }}).then(function (result) {
+          ocrText = String(result.data && result.data.text || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, 4200);
+          const status = document.getElementById("ocrStatus");
+          if (status) status.textContent = ocrText ? "Texte détecté ✓" : "Aucun texte détecté";
+        }).catch(function (err) {
+          if (shot !== thisShot) return;
+          console.warn("OCR indisponible :", err);
+          const status = document.getElementById("ocrStatus");
+          if (status) status.textContent = "Lecture automatique indisponible";
+        }).finally(function () { if (shot === thisShot) ocrPending = false; });
+      } else {
+        ocrPending = false;
+        const status = document.getElementById("ocrStatus");
+        if (status) status.textContent = "OCR indisponible — la capture sera envoyée";
+        sendBtn.disabled = false;
+      }
     };
     im.onerror = () => toast("Image illisible.");
     im.src = URL.createObjectURL(f);
   });
 
-  input.addEventListener("input", () => { sendBtn.disabled = busy || !input.value.trim(); });
+  input.addEventListener("input", () => { sendBtn.disabled = busy || (!input.value.trim() && !shot); });
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); send(); } });
   sendBtn.addEventListener("click", () => send());
   $("plusBtn").addEventListener("click", pick);
@@ -168,6 +205,7 @@
     empty.style.display = "";
     input.value = "";
     shot = null;
+    ocrText = "";
     thumbs.innerHTML = "";
     sendBtn.disabled = true;
     init();
