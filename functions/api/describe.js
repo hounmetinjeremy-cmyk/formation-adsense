@@ -24,7 +24,7 @@ export async function onRequestPost({ request, env }) {
         "X-Title": "FAM - Coach de formation"
       },
       body: JSON.stringify({
-        model: env.VISION_MODEL || "google/gemini-2.5-flash",
+        model: env.VISION_MODEL || "qwen/qwen4-35b-a3b",
         max_tokens: 1400,
         temperature: 0.1,
         messages: [{
@@ -61,7 +61,7 @@ Sois exhaustif mais concis. Ne donne pas d'instructions à l'utilisateur : le co
       ? content.map((part) => typeof part === "string" ? part : (part && part.text) || "").join("\\n")
       : String(content || "");
     if (!text.trim()) return json({ error: "Le modèle vision n'a pas pu lire cette capture." }, 502);
-    return json({ text: text.slice(0, 5200), model: env.VISION_MODEL || "google/gemini-2.5-flash" });
+    return json({ text: text.slice(0, 5200), model: env.VISION_MODEL || "qwen/qwen4-35b-a3b" });
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : "Erreur serveur" }, 500);
   }
