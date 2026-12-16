@@ -163,6 +163,7 @@
       URL.revokeObjectURL(im.src);
       shot = c.toDataURL("image/jpeg", 0.85);
       ocrText = "";
+      const thisShot = shot;
       ocrPending = true;
       thumbs.innerHTML = '<img src="' + shot + '" alt="capture">' +
         '<span id="ocrStatus" style="font-size:12px;color:#64748B;align-self:center">Lecture du texte…</span>';
@@ -172,14 +173,15 @@
           const status = document.getElementById("ocrStatus");
           if (status && m.status === "recognizing text") status.textContent = "Lecture… " + Math.round((m.progress || 0) * 100) + "%";
         }}).then(function (result) {
-          ocrText = String(result.data && result.data.text || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, 650);
+          ocrText = String(result.data && result.data.text || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, 4200);
           const status = document.getElementById("ocrStatus");
           if (status) status.textContent = ocrText ? "Texte détecté ✓" : "Aucun texte détecté";
         }).catch(function (err) {
+          if (shot !== thisShot) return;
           console.warn("OCR indisponible :", err);
           const status = document.getElementById("ocrStatus");
           if (status) status.textContent = "Lecture automatique indisponible";
-        }).finally(function () { ocrPending = false; });
+        }).finally(function () { if (shot === thisShot) ocrPending = false; });
       } else {
         ocrPending = false;
         const status = document.getElementById("ocrStatus");
