@@ -11,6 +11,7 @@
   let busy = false;
   let shot = null;
   let ocrText = "";
+  let ocrPending = false;
 
   const MODULES = [
     ["1", "Créer mon blog Blogger", "Comment créer mon blog Blogger étape par étape ?"],
@@ -79,6 +80,7 @@
   async function send(text) {
     const msg = String(text == null ? input.value : text).trim();
     if (busy) return;
+    if (ocrPending) { toast("Attends la fin de la lecture de la capture."); return; }
     if (!msg && !shot) return;
     if (!code) { toast("Ouvre l’application et active ton accès."); return; }
     const img = shot;
@@ -161,6 +163,7 @@
       URL.revokeObjectURL(im.src);
       shot = c.toDataURL("image/jpeg", 0.85);
       ocrText = "";
+      ocrPending = true;
       thumbs.innerHTML = '<img src="' + shot + '" alt="capture">' +
         '<span id="ocrStatus" style="font-size:12px;color:#64748B;align-self:center">Lecture du texte…</span>';
       sendBtn.disabled = true;
@@ -176,8 +179,9 @@
           console.warn("OCR indisponible :", err);
           const status = document.getElementById("ocrStatus");
           if (status) status.textContent = "Lecture automatique indisponible";
-        }).finally(function () { sendBtn.disabled = busy || !input.value.trim() && !shot; });
+        }).finally(function () { ocrPending = false; sendBtn.disabled = busy || !input.value.trim() && !shot; });
       } else {
+        ocrPending = false;
         const status = document.getElementById("ocrStatus");
         if (status) status.textContent = "OCR indisponible — la capture sera envoyée";
         sendBtn.disabled = false;
