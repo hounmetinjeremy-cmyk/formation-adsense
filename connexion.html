@@ -49,6 +49,8 @@ ul{list-style:none;padding:0;margin:8px 0}li{padding:5px 0 5px 26px;position:rel
 .sheet.on{display:flex}
 .panel{background:#fff;width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:20px 16px 28px;text-align:center}
 .panel h2{margin:0 0 6px}.panel p{margin:0 0 4px;color:#475569}
+.iab{text-align:center;margin-top:10px}.iab p{margin:0 0 10px;color:#475569}.iab .small{margin-top:8px}
+a.cn{display:inline-block;text-decoration:none}
 .lnk{background:none;border:0;color:#64748B;font:600 .85rem system-ui,sans-serif;padding:10px;margin-top:6px;cursor:pointer}
 </style></head><body>
 <div class="top"><button class="cn" id="cn" type="button">Se connecter</button><span class="brand">FamZone</span></div>
@@ -89,16 +91,22 @@ async function onCred(r){
 }
 if(p.get("out")){post({logout:true})}
 else{fetch("/api/auth").then(r=>{if(r.ok)location.replace(nx)}).catch(()=>{})}
+const iab=/FBAN|FBAV|FB_IAB|FBLITE|Instagram|musical_ly|TikTok|Bytedance|Snapchat|Line\/|;\s*wv\)/i.test(navigator.userAgent);
+const chromeUrl="intent://"+location.host+location.pathname+location.search+"#Intent;scheme=https;package=com.android.chrome;end";
+const iabHtml='<div class="iab"><p><b>Google bloque la connexion dans cette fenêtre.</b><br>Ouvre cette page dans Chrome.</p><a class="cn" href="'+chromeUrl+'">Ouvrir dans Chrome</a><br><button class="lnk" type="button" onclick="cp(this)">Copier le lien</button><p class="small">Ou touche ⋮ en haut, puis « Ouvrir dans le navigateur ».</p></div>';
+function cp(b){const u=location.href;const ok=()=>{b.textContent="Lien copié : colle-le dans Chrome"};(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(ok).catch(()=>{const t=document.createElement("textarea");t.value=u;document.body.appendChild(t);t.select();try{document.execCommand("copy");ok()}catch(e){prompt("Copie ce lien :",u)}t.remove()})}
 const btn=el=>google.accounts.id.renderButton(el,{theme:"outline",size:"large",text:"continue_with",width:300});
 let g2ok=false;
 const sh=document.getElementById("sheet");
 document.getElementById("cn").onclick=()=>{
  sh.classList.add("on");
+ if(iab){document.getElementById("g2").innerHTML=iabHtml;return}
  if(!g2ok){try{btn(document.getElementById("g2"));g2ok=true}catch(e){err("Impossible de charger la connexion Google. Réessaie.")}}
 };
 document.getElementById("cl").onclick=()=>sh.classList.remove("on");
 sh.onclick=e=>{if(e.target===sh)sh.classList.remove("on")};
 window.addEventListener("load",()=>{
+ if(iab){document.getElementById("g").innerHTML=iabHtml;return}
  try{
   google.accounts.id.initialize({client_id:CLIENT_ID,callback:onCred});
   google.accounts.id.renderButton(document.getElementById("g"),{theme:"outline",size:"large",text:"continue_with",width:300});
