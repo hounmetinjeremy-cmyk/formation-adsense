@@ -5,6 +5,7 @@ Allow: /
 Disallow: /api/
 Disallow: /centre
 Disallow: /supabase/
+Disallow: /worker-placeholder/
 
 # Robots qui aspirent tout le site : bloques.
 User-agent: CCBot
