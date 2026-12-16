@@ -41,9 +41,18 @@ ul{list-style:none;padding:0;margin:8px 0}li{padding:5px 0 5px 26px;position:rel
 #g{display:flex;justify-content:center;min-height:44px;margin-top:10px}
 .e{color:#DC2626;font-size:.85rem;margin-top:10px;min-height:1em;text-align:center}
 .small{font-size:.75rem;color:#64748B;text-align:center;margin-top:12px}
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;background:#fff;border-bottom:1px solid #E2E8F0}
+.top .brand{padding:0;font-size:1.15rem}
+.cn{border:0;border-radius:99px;background:var(--b2);color:#fff;font:700 .95rem system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:10px 20px;cursor:pointer}
+.cn:active{background:var(--b)}
+.sheet{position:fixed;inset:0;z-index:20;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45)}
+.sheet.on{display:flex}
+.panel{background:#fff;width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:20px 16px 28px;text-align:center}
+.panel h2{margin:0 0 6px}.panel p{margin:0 0 4px;color:#475569}
+.lnk{background:none;border:0;color:#64748B;font:600 .85rem system-ui,sans-serif;padding:10px;margin-top:6px;cursor:pointer}
 </style></head><body>
+<div class="top"><button class="cn" id="cn" type="button">Se connecter</button><span class="brand">FamZone</span></div>
 <main>
- <div class="brand">FamZone<small>Formation AdSense et Monetag</small></div>
  <header class="hero"><span class="pill">Formation pratique</span>
   <h1>Transforme tes statuts WhatsApp, Facebook et ton lien TikTok en revenus Google AdSense ou Monetag</h1>
   <p>Sans abonnés : ce sont tes vues qui comptent. Crée ta page, partage ton lien, fais venir des visiteurs et monétise-les, étape par étape.</p>
@@ -60,13 +69,19 @@ ul{list-style:none;padding:0;margin:8px 0}li{padding:5px 0 5px 26px;position:rel
   <div id="g"></div><div class="e" id="err"></div></section>
  <p class="small">Google et Monetag décident seuls d’accepter ou non un compte : les revenus ne sont pas garantis.</p>
 </main>
+<div class="sheet" id="sheet"><div class="panel">
+ <h2>Connexion</h2><p>Choisis ton compte Google pour accéder à FamZone.</p>
+ <div id="g2" style="display:flex;justify-content:center;min-height:44px;margin-top:14px"></div>
+ <div class="e" id="err2"></div>
+ <button class="lnk" id="cl" type="button">Fermer</button>
+</div></div>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 const CLIENT_ID="358155489243-1gtgqs1a10nf9j27bmsm9li9rdofdm63.apps.googleusercontent.com";
 const p=new URLSearchParams(location.search);
 /* destination après connexion : même site uniquement (garde ?ref= du parrain, y compris quand cette page est servie à la racine) */
 const nx=(n=>/^\/(?!\/|\\)/.test(n)?n:"/")(p.get("next")||(location.pathname==="/"?"/"+location.search:"/"));
-const err=t=>{document.getElementById("err").textContent=t};
+const err=t=>{document.getElementById("err").textContent=t;document.getElementById("err2").textContent=t};
 const post=b=>fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});
 async function onCred(r){
  try{const res=await post({credential:r.credential});const d=await res.json().catch(()=>({}));if(!res.ok)throw new Error(d.error||"Erreur");location.replace(nx)}
@@ -74,6 +89,15 @@ async function onCred(r){
 }
 if(p.get("out")){post({logout:true})}
 else{fetch("/api/auth").then(r=>{if(r.ok)location.replace(nx)}).catch(()=>{})}
+const btn=el=>google.accounts.id.renderButton(el,{theme:"outline",size:"large",text:"continue_with",width:300});
+let g2ok=false;
+const sh=document.getElementById("sheet");
+document.getElementById("cn").onclick=()=>{
+ sh.classList.add("on");
+ if(!g2ok){try{btn(document.getElementById("g2"));g2ok=true}catch(e){err("Impossible de charger la connexion Google. Réessaie.")}}
+};
+document.getElementById("cl").onclick=()=>sh.classList.remove("on");
+sh.onclick=e=>{if(e.target===sh)sh.classList.remove("on")};
 window.addEventListener("load",()=>{
  try{
   google.accounts.id.initialize({client_id:CLIENT_ID,callback:onCred});
