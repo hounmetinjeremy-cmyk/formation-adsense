@@ -76,7 +76,7 @@ export async function onRequestPost({ request, env }) {
       return json({ messages: chat.recent.map((m) => ({ role: m.role, text: expand(m.text, m.tpl), items: [] })) });
     }
 
-    const msg = cut(b.message, 900).trim();
+    const msg = cut(b.message, 3000).trim();
     if (!msg) return json({ error: "Message vide" }, 400);
     if (!env.OPENROUTER_API_KEY) return json({ error: "Assistant non configuré" }, 500);
     const limit = +env.ASSISTANT_DAILY_LIMIT || 20;
