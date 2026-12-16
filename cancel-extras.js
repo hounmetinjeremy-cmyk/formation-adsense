@@ -24,3 +24,32 @@
     if (b.id === "cancelwait" || /Annuler l.attente/i.test(b.textContent || "")) cancel();
   }, true);
 })();
+
+/* Retraits : frais de 10 % affichés avant validation. */
+(function () {
+  try {
+    var old = 0, w0 = API.wallet, btn = $("wbtn"), line = document.createElement("p");
+    btn.parentNode.insertBefore(line, btn);
+    var net = function (c) { return c * 500 - Math.max(0, c - old) * 50; };
+    var draw = function () {
+      var c = coins(), g = c * 500, n = net(c);
+      line.textContent = c ? "Retrait : " + fmt(g) + " · Frais : " + fmt(g - n) + " · Tu reçois : " + fmt(n) : "Frais de retrait : 10 %";
+    };
+    API.wallet = async function (a, x) {
+      var r = await w0(a, x);
+      old = r.old_left || 0;
+      setTimeout(function () {
+        draw();
+        if (a === "withdraw" && r.outs && r.outs[0]) {
+          var m = $("wmsg");
+          m.textContent = m.textContent.replace(/Retrait de .*? FCFA/, "Retrait de " + fmt(r.outs[0].amount));
+        }
+      }, 0);
+      return r;
+    };
+    var sim = document.querySelector("#sim ~ p");
+    if (sim) sim.textContent += " Frais de retrait : 10 %.";
+    draw();
+    loadWallet();
+  } catch (e) {}
+})();

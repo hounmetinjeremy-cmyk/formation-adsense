@@ -3,6 +3,9 @@ import { json, configured, sb, clean } from "../_lib.js";
 const hex = async (s) =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
+// Les pièces gagnées avant cette date sont retirées sans frais (même date que dans la fonction SQL check_withdrawal).
+const FEE_FROM = Date.parse("2026-12-16T21:30:00Z");
+
 // Mode "a la demande" : demarre la machine Fly du service de retraits quand un client demande un retrait.
 // Sans FLY_API_TOKEN, FLY_APP et FLY_MACHINE_ID (ou si la machine tourne deja), il ne se passe rien.
 async function wakeService(env) {
@@ -34,9 +37,11 @@ export async function onRequestPost({ request, env, waitUntil }) {
         sb(env, `/rest/v1/withdrawals?user_id=eq.${p.id}&select=coins,amount,operator,status,created_at&order=created_at.desc&limit=100`),
       ]);
       const earned = (refs || []).reduce((a, r) => a + r.coins, 0);
+      const old = (refs || []).filter((r) => Date.parse(r.created_at) < FEE_FROM).reduce((a, r) => a + r.coins, 0);
       const used = (outs || []).filter((w) => w.status !== "rejected").reduce((a, w) => a + w.coins, 0);
       return {
         available: earned - used,
+        old_left: Math.max(0, old - used),
         refs: (refs || []).map((r) => ({ coins: r.coins, date: r.created_at })),
         outs: (outs || []).map((w) => ({ coins: w.coins, amount: w.amount, operator: w.operator, status: w.status, date: w.created_at })),
       };
@@ -53,6 +58,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
       if (d.startsWith("229") && d.length > 10) d = d.slice(3);
       if (d.length === 8) d = "01" + d;
       if (!/^01\d{8}$/.test(d)) return json({ error: "Numero Mobile Money invalide (01 XX XX XX XX)" }, 400);
+      // Le montant final (avec les frais) est calcule par la base : voir check_withdrawal.
       await sb(env, "/rest/v1/withdrawals", {
         method: "POST",
         body: { user_id: p.id, coins, amount: coins * 500, operator: op, number: d, status: "pending" },
