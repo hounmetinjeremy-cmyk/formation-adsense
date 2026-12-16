@@ -110,11 +110,13 @@ section{display:none}section.on{display:block}
 <section id="profil">
  <div class="card"><h2>Mon profil</h2>
   <label for="pseudo">Nom / pseudo</label><input id="pseudo" placeholder="Ex : Jean">
-  <label for="code">Mon code parrain</label><input id="code" readonly>
+  <div id="codebox"><label for="code">Mon code parrain</label><input id="code" readonly></div>
   <label for="op">Opérateur Mobile Money (retraits)</label><select id="op"><option>MTN MoMo</option><option>Moov Money</option><option>Celtiis</option></select>
   <label for="momo">Numéro Mobile Money (retraits)</label><input id="momo" type="tel" inputmode="tel" placeholder="01 XX XX XX XX">
   <button class="btn" id="save" style="margin-top:14px">Enregistrer</button><div class="msg" id="pmsg"></div></div>
- <div class="card"><h2>Mon lien d'invitation</h2><input id="link" readonly>
+ <div class="card" id="linklock"><h2>Mon lien d'invitation</h2><p>Il s'active dès que tu as payé l'accès à la formation (1 500 FCFA).</p>
+  <button class="btn" id="golock" style="margin-top:10px">Accéder à la formation</button></div>
+ <div class="card" id="linkcard"><h2>Mon lien d'invitation</h2><input id="link" readonly>
   <button class="btn o" id="copy" style="margin-top:10px">Copier le lien</button><div class="msg" id="cmsg"></div></div>
 </section>
 </main>
@@ -157,6 +159,9 @@ function rnd(n){const a=new Uint8Array(n);crypto.getRandomValues(a);return [...a
 function genCode(){return "F"+Math.random().toString(36).slice(2,8).toUpperCase()}
 const q=new URLSearchParams(location.search).get("ref");
 if(q){S.ref=q.trim().toUpperCase().slice(0,12)}
+/* Anciens utilisateurs (déjà un état enregistré) : ils gardent leur lien. Nouveaux : lien après paiement. */
+const had=!!S.code;
+if(S.legacy===undefined)S.legacy=had;
 if(!S.code)S.code=genCode();
 if(!S.secret)S.secret=rnd(24);
 save();
@@ -171,6 +176,7 @@ document.addEventListener("click",e=>{
  const t=e.target.closest("[data-go]");if(!t)return;go(t.dataset.go);
 });
 $("walbtn").onclick=()=>go("portefeuille");
+$("golock").onclick=()=>{go("formation");$("pay").scrollIntoView()};
 $("enter").onclick=()=>{
  if(S.paid){location.href="centre.html";return}
  go("formation");$("pay").scrollIntoView();
@@ -190,7 +196,9 @@ function render(){
  const h=[];
  S.wrefs.forEach(r=>h.push(`<div class="hist"><span>Filleul validé · ${d(r.date)}</span><b>+${fmt(r.coins*CONFIG.COIN)}</b></div>`));
  S.wouts.forEach(w=>h.push(`<div class="hist"><span>Retrait ${w.operator} · ${d(w.date)} · ${ST[w.status]||w.status}</span><b>−${fmt(w.amount)}</b></div>`));
- $("hist").innerHTML=h.length?h.join(""):"<p>Aucun parrainage validé pour l'instant. Partage ton lien depuis l'onglet Profil.</p>";
+ const inv=!!(S.paid||S.legacy);
+ $("hist").innerHTML=h.length?h.join(""):"<p>"+(inv?"Aucun parrainage validé pour l'instant. Partage ton lien depuis l'onglet Profil.":"Paie l'accès à la formation pour débloquer ton lien d'invitation et gagner 500 FCFA par filleul.")+"</p>";
+ $("linkcard").style.display=inv?"block":"none";$("codebox").style.display=inv?"block":"none";$("linklock").style.display=inv?"none":"block";
  $("pseudo").value=S.pseudo;$("code").value=S.code;$("momo").value=S.momo;$("op").value=S.op;$("ref").value=S.ref;
  $("link").value=location.origin+location.pathname+"?ref="+S.code;
  $("payform").style.display=S.paid?"none":"block";
@@ -218,7 +226,7 @@ function frError(msg){
  const l=m.toLowerCase();
  if(/insufficient|not enough (balance|funds)|low balance/.test(l))return "Solde insuffisant";
  if(/invalid (phone|number|msisdn)|wrong number/.test(l))return "Numéro Mobile Money invalide";
- if(/time ?out|timed out|expired/.test(l))return "Délai dépassé : la demande a expiré";
+ if(/time ?out|timed out|expired/.test(l))return "Délai dépassé : la demande a expirée";
  if(/cancel/.test(l))return "Demande annulée";
  if(/declin|reject|denied|not allowed|unauthori[sz]ed/.test(l))return "Demande refusée par l'opérateur";
  return m.charAt(0).toUpperCase()+m.slice(1);
@@ -235,11 +243,11 @@ const wcur=()=>COUNTRIES.find(c=>c.id===wid)||COUNTRIES[0];
 function drawW(){
  const c=wcur();
  $("wcflag").textContent=c.flag;$("wcname").textContent=c.name;$("wcdial").textContent="+"+c.dial;
- $("wpfx").textContent=c.flag+" +"+c.dial;$("wnum").placeholder=c.ph;
+ $("wpfx").textContent=c.flag+" "+c.dial;$("wnum").placeholder=c.ph;
  $("wopchips").innerHTML=c.ops.map(([l,m])=>`<button type="button" class="chip${wOp===m?" on":""}" data-wop="${m}">${l}</button>`).join("");
 }
 function drawList(){
- $("clist").innerHTML=COUNTRIES.map(c=>`<div class="ci${c.id===cid?" on":""}" data-c="${c.id}"><span style="font-size:24px">${c.flag}</span><div style="flex:1"><b>${c.name}</b><small>${c.ops.map(o=>o[0]).join(", ")}</small></div><span class="mut">+${c.dial}</span>${c.id===cid?'<b style="color:#16A34A">✓</b>':""}</div>`).join("");
+ $("clist").innerHTML=COUNTRIES.map(c=>`<div class="ck${c.id===cid?" on":""}" data-c="${c.id}"><span style="font-size:24px">${c.flag}</span><div style="flex:1"><b>${c.name}</b><small>${c.ops.map(o=>o[0]).join(", ")}</small></div><span class="mut">+${c.dial}</span>${c.id===cid?'<b style="color:#16A34A">✓</b>':""}</div>`).join("");
 }
 $("cbtn").onclick=()=>{sheetMode="p";drawList();$("sheet").classList.add("on")};
 $("wcbtn").onclick=()=>{sheetMode="w";drawList();$("sheet").classList.add("on")};
@@ -284,7 +292,7 @@ $("paybtn").onclick=async()=>{
  $("paybtn").disabled=false;
  render();
 };
-$("cancelwait").onclick=()=>{stopWait();say("paymsg","Attente annulée. Tu peux relancer le paiement quand tu veux.")};
+$("cancelwait").onclick=()=>{stopWait();say("paymsg","Attente annulée. Tu peux reporter le paiement quand tu veux.")};
 fetch("/api/pay").then(r=>r.json()).then(d=>{sandbox=!!d.sandbox;drawPay()}).catch(()=>{});
 
 /* ---- Retrait des pièces ---- */
