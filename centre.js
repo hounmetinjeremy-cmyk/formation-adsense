@@ -74,13 +74,13 @@
 
   function lock(v) {
     busy = v;
-    sendBtn.disabled = v || !input.value.trim();
+    sendBtn.disabled = v || (!input.value.trim() && !shot);
   }
 
   async function send(text) {
     const msg = String(text == null ? input.value : text).trim();
     if (busy) return;
-    if (ocrPending) { toast("Attends la fin de la lecture de la capture."); return; }
+    
     if (!msg && !shot) return;
     if (!code) { toast("Ouvre l’application et active ton accès."); return; }
     const img = shot;
@@ -155,7 +155,7 @@
     if (!f) return;
     const im = new Image();
     im.onload = () => {
-      const k = Math.min(1, 1024 / Math.max(im.width, im.height));
+      const k = Math.min(1, 1800 / Math.max(im.width, im.height));
       const c = document.createElement("canvas");
       c.width = Math.round(im.width * k);
       c.height = Math.round(im.height * k);
@@ -166,7 +166,7 @@
       ocrPending = true;
       thumbs.innerHTML = '<img src="' + shot + '" alt="capture">' +
         '<span id="ocrStatus" style="font-size:12px;color:#64748B;align-self:center">Lecture du texte…</span>';
-      sendBtn.disabled = true;
+      sendBtn.disabled = false;
       if (window.Tesseract) {
         window.Tesseract.recognize(shot, "fra+eng", { logger: function (m) {
           const status = document.getElementById("ocrStatus");
@@ -179,7 +179,7 @@
           console.warn("OCR indisponible :", err);
           const status = document.getElementById("ocrStatus");
           if (status) status.textContent = "Lecture automatique indisponible";
-        }).finally(function () { ocrPending = false; sendBtn.disabled = busy || !input.value.trim() && !shot; });
+        }).finally(function () { ocrPending = false; });
       } else {
         ocrPending = false;
         const status = document.getElementById("ocrStatus");
@@ -191,7 +191,7 @@
     im.src = URL.createObjectURL(f);
   });
 
-  input.addEventListener("input", () => { sendBtn.disabled = busy || !input.value.trim(); });
+  input.addEventListener("input", () => { sendBtn.disabled = busy || (!input.value.trim() && !shot); });
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); send(); } });
   sendBtn.addEventListener("click", () => send());
   $("plusBtn").addEventListener("click", pick);
