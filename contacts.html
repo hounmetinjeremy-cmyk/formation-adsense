@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FamZone : plus de vues sur ton statut</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;padding:20px;background:#F8FAFC;color:#0F172A;max-width:480px;margin-inline:auto}
+input[type=text],input[type=tel],button,.btn{box-sizing:border-box;width:100%;padding:14px;margin:6px 0;border-radius:12px;border:1px solid #CBD5E1;font-size:1rem}
+button,.btn{display:block;text-align:center;text-decoration:none;background:#2563EB;color:#fff;border:0;font-weight:700}
+.link{background:none;color:#64748B;font-weight:400}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<a href="/">← Retour</a>
+<h1>Tu veux plus de vues sur ton statut WhatsApp ?</h1>
+<p id="count">Chargement…</p>
+<form id="form" hidden>
+<input type="text" id="nom" placeholder="Ton nom" required maxlength="40">
+<input type="tel" id="phone" placeholder="Numéro WhatsApp (ex. 01 97 00 00 00)" required>
+<label><input type="checkbox" id="consent" required> J’accepte que mon nom et mon numéro soient partagés avec les autres membres de mon groupe.</label>
+<button>M’inscrire et obtenir le fichier</button>
+</form>
+<div id="ready" hidden>
+<a class="btn" href="/api/contacts?vcf=1">1. Télécharger le fichier</a>
+<a class="btn" href="https://contacts.google.com" target="_blank" rel="noopener">2. Ouvrir Google Contacts</a>
+<p>3. Appuie sur « Importer », choisis le fichier, puis publie ton statut.</p>
+</div>
+<p id="msg"></p>
+<button class="link" id="leave" hidden>Retirer mon numéro</button>
+<script>
+const $=(i)=>document.getElementById(i);
+function show(d){
+  $("count").textContent="Groupe "+d.groupe+" : "+d.count+" / "+d.size+" inscrits";
+  $("form").hidden=d.joined;$("ready").hidden=!d.ready;$("leave").hidden=!d.joined;
+  $("msg").textContent=d.joined&&!d.ready?"Tu es inscrit. Reviens quand le groupe est complet.":"";
+}
+async function call(opt){
+  try{
+    const r=await fetch("/api/contacts",opt);
+    if(r.status===401){location.href="/connexion.html?next=/contacts";return}
+    const d=await r.json();
+    if(!r.ok){$("msg").textContent=d.error;return}
+    show(d);
+  }catch{$("msg").textContent="Connexion impossible. Réessaie."}
+}
+$("form").onsubmit=(e)=>{e.preventDefault();call({method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nom:$("nom").value,phone:$("phone").value,consent:$("consent").checked})})};
+$("leave").onclick=()=>call({method:"DELETE"});
+call();
+</script>
+</body>
+</html>
