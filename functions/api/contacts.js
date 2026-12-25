@@ -1,4 +1,5 @@
 // Groupes de contacts WhatsApp : inscription (avec accord), compteur, fichier .vcf, retrait.
+// Le fichier est disponible dès l'inscription et contient tous les membres actuels du groupe.
 import { readSession } from "../_session.js";
 import { json, sb } from "../_lib.js";
 
@@ -19,9 +20,8 @@ async function state(env, sub) {
   const [last] = await sb(env, `${T}?select=groupe&order=groupe.desc&limit=1`);
   const g = me ? me.groupe : last ? last.groupe : 1;
   let count = (await sb(env, `${T}?groupe=eq.${g}&select=groupe`)).length;
-  const full = count >= SIZE || (!!last && last.groupe > g);
   if (!me && count >= SIZE) count = 0;
-  return { joined: !!me, groupe: g, count, size: SIZE, ready: !!me && full };
+  return { joined: !!me, groupe: g, count, size: SIZE, ready: !!me };
 }
 
 export async function onRequest({ request, env }) {
@@ -49,7 +49,7 @@ export async function onRequest({ request, env }) {
     }
     const st = await state(env, s.sub);
     if (!new URL(request.url).searchParams.has("vcf")) return json(st);
-    if (!st.ready) return json({ error: "Le groupe n’est pas encore complet" }, 403);
+    if (!st.ready) return json({ error: "Inscris-toi d’abord" }, 403);
     const rows = await sb(env, `${T}?groupe=eq.${st.groupe}&google_sub=neq.${encodeURIComponent(s.sub)}&select=nom,phone`);
     const vcf = rows.map((r) => `BEGIN:VCARD\r\nVERSION:3.0\r\nN:;FZ ${r.nom};;;\r\nFN:FZ ${r.nom}\r\nTEL;TYPE=CELL:${r.phone}\r\nEND:VCARD\r\n`).join("");
     return new Response(vcf, { headers: { "Content-Type": "text/vcard; charset=utf-8", "Content-Disposition": `attachment; filename="famzone-groupe-${st.groupe}.vcf"`, "Cache-Control": "no-store" } });
