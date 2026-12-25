@@ -1,9 +1,7 @@
-// Groupes de contacts WhatsApp : inscription (avec accord), compteur, fichier .vcf, retrait.
-// Le fichier est disponible dès l'inscription et contient tous les membres actuels du groupe.
+// Contacts WhatsApp : inscription (avec accord), compteur, fichier .vcf de tous les inscrits, retrait.
 import { readSession } from "../_session.js";
 import { json, sb } from "../_lib.js";
 
-const SIZE = 100;
 const T = "/rest/v1/contacts_statut";
 
 function phone(raw) {
@@ -15,22 +13,28 @@ function phone(raw) {
   return d.length >= 10 && d.length <= 15 ? "+" + d : null;
 }
 
+// Supabase renvoie au plus 1000 lignes par demande : on lit par pages.
+async function everyone(env) {
+  const all = [];
+  for (let offset = 0; ; offset += 1000) {
+    const page = await sb(env, `${T}?select=google_sub,nom,phone&order=consent_at.asc,google_sub.asc&limit=1000&offset=${offset}`);
+    all.push(...page);
+    if (page.length < 1000) return all;
+  }
+}
+
 async function state(env, sub) {
-  const [me] = await sb(env, `${T}?google_sub=eq.${encodeURIComponent(sub)}&select=groupe,nom,phone`);
-  const [last] = await sb(env, `${T}?select=groupe&order=groupe.desc&limit=1`);
-  const g = me ? me.groupe : last ? last.groupe : 1;
-  let count = (await sb(env, `${T}?groupe=eq.${g}&select=groupe`)).length;
-  if (!me && count >= SIZE) count = 0;
-  return { joined: !!me, groupe: g, count, size: SIZE, ready: !!me };
+  const all = await everyone(env);
+  const joined = all.some((r) => r.google_sub === sub);
+  return { joined, count: all.length, ready: joined };
 }
 
 export async function onRequest({ request, env }) {
   const s = await readSession(env, request);
   if (!s) return json({ error: "Connecte-toi avec Google" }, 401);
-  const mine = `${T}?google_sub=eq.${encodeURIComponent(s.sub)}`;
   try {
     if (request.method === "DELETE") {
-      await sb(env, mine, { method: "DELETE" });
+      await sb(env, `${T}?google_sub=eq.${encodeURIComponent(s.sub)}`, { method: "DELETE" });
       return json(await state(env, s.sub));
     }
     if (request.method === "POST") {
@@ -47,12 +51,11 @@ export async function onRequest({ request, env }) {
       }
       return json(await state(env, s.sub));
     }
-    const st = await state(env, s.sub);
-    if (!new URL(request.url).searchParams.has("vcf")) return json(st);
-    if (!st.ready) return json({ error: "Inscris-toi d’abord" }, 403);
-    const rows = await sb(env, `${T}?groupe=eq.${st.groupe}&google_sub=neq.${encodeURIComponent(s.sub)}&select=nom,phone`);
-    const vcf = rows.map((r) => `BEGIN:VCARD\r\nVERSION:3.0\r\nN:;FZ ${r.nom};;;\r\nFN:FZ ${r.nom}\r\nTEL;TYPE=CELL:${r.phone}\r\nEND:VCARD\r\n`).join("");
-    return new Response(vcf, { headers: { "Content-Type": "text/vcard; charset=utf-8", "Content-Disposition": `attachment; filename="famzone-groupe-${st.groupe}.vcf"`, "Cache-Control": "no-store" } });
+    if (!new URL(request.url).searchParams.has("vcf")) return json(await state(env, s.sub));
+    const all = await everyone(env);
+    if (!all.some((r) => r.google_sub === s.sub)) return json({ error: "Inscris-toi d’abord" }, 403);
+    const vcf = all.filter((r) => r.google_sub !== s.sub).map((r) => `BEGIN:VCARD\r\nVERSION:3.0\r\nN:;FZ ${r.nom};;;\r\nFN:FZ ${r.nom}\r\nTEL;TYPE=CELL:${r.phone}\r\nEND:VCARD\r\n`).join("");
+    return new Response(vcf, { headers: { "Content-Type": "text/vcard; charset=utf-8", "Content-Disposition": 'attachment; filename="famzone-contacts.vcf"', "Cache-Control": "no-store" } });
   } catch {
     return json({ error: "Erreur serveur" }, 500);
   }

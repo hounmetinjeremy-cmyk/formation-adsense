@@ -19,22 +19,22 @@ button,.btn{display:block;text-align:center;text-decoration:none;background:#256
 <form id="form" hidden>
 <input type="text" id="nom" placeholder="Ton nom" required maxlength="40">
 <input type="tel" id="phone" placeholder="Numéro WhatsApp (ex. 01 97 00 00 00)" required>
-<label><input type="checkbox" id="consent" required> J’accepte que mon nom et mon numéro soient partagés avec les autres membres de mon groupe.</label>
+<label><input type="checkbox" id="consent" required> J’accepte que mon nom et mon numéro soient partagés avec tous les inscrits de la plateforme.</label>
 <button>M’inscrire et obtenir le fichier</button>
 </form>
 <div id="ready" hidden>
 <a class="btn" href="/api/contacts?vcf=1">1. Télécharger le fichier</a>
 <a class="btn" href="https://contacts.google.com" target="_blank" rel="noopener">2. Ouvrir Google Contacts</a>
-<p>3. Appuie sur « Importer », choisis le fichier, puis publie ton statut.</p>
+<p>3. Appuie sur « Importer », choisis le fichier, puis publie ton statut. Reviens pour ajouter les nouveaux inscrits.</p>
 </div>
 <p id="msg"></p>
 <button class="link" id="leave" hidden>Retirer mon numéro</button>
 <script>
 const $=(i)=>document.getElementById(i);
 function show(d){
-  $("count").textContent="Groupe "+d.groupe+" : "+d.count+" / "+d.size+" inscrits";
+  $("count").textContent=d.count+" inscrit(s)";
   $("form").hidden=d.joined;$("ready").hidden=!d.ready;$("leave").hidden=!d.joined;
-  $("msg").textContent=d.joined&&!d.ready?"Tu es inscrit. Reviens quand le groupe est complet.":"";
+  $("msg").textContent="";
 }
 async function call(opt){
   try{
