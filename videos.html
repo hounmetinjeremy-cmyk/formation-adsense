@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vidéos des membres</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:#fff;font:15px/1.4 system-ui,sans-serif}
+body{display:flex;flex-direction:column}
+form{display:flex;gap:6px;padding:8px}
+input{flex:1;min-width:0;padding:10px;border:0;border-radius:10px;font:inherit}
+button{border:0;border-radius:10px;padding:10px 14px;background:#2563EB;color:#fff;font:600 14px system-ui;cursor:pointer}
+#msg{margin:0;padding:0 10px;font-size:13px;color:#fca5a5}
+#msg a{color:#93c5fd}
+#feed{flex:1;overflow-y:auto;scroll-snap-type:y mandatory}
+.v{height:100%;scroll-snap-align:start;display:flex;gap:6px;padding:6px}
+.v iframe{flex:1;min-width:0;height:100%;border:0;border-radius:12px}
+.col{width:56px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:14px;padding-bottom:24px}
+.col a,.col button{width:48px;height:48px;border-radius:50%;background:#222;color:#fff;display:grid;place-items:center;text-decoration:none;font-size:22px;padding:0}
+.col a.plus{background:#2563EB;font-size:30px}
+.empty{text-align:center;color:#aaa;padding:30vh 20px}
+</style>
+</head>
+<body>
+<form id="add">
+  <input id="url" type="url" placeholder="Colle le lien de ta vidéo TikTok" required>
+  <button>Ajouter</button>
+</form>
+<p id="msg"></p>
+<main id="feed"></main>
+<script>
+(function () {
+  var feed = document.getElementById("feed"), msg = document.getElementById("msg"), input = document.getElementById("url");
+  var watch = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      var f = e.target.querySelector("iframe");
+      // Seule la vidéo à l'écran est chargée.
+      if (e.isIntersecting) { if (!f.src) f.src = f.dataset.src; }
+      else f.removeAttribute("src");
+    });
+  }, { root: feed, threshold: 0.6 });
+
+  function el(tag, props) { return Object.assign(document.createElement(tag), props); }
+  function link(href, text, label, cls) {
+    var a = el("a", { href: href, textContent: text, target: "_blank", rel: "noopener", className: cls || "" });
+    a.setAttribute("aria-label", label);
+    return a;
+  }
+  async function call(method, body) {
+    var r = await fetch("/api/tiktok", method === "GET" ? {} : { method: method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) { var err = new Error(d.error || "Erreur"); err.status = r.status; throw err; }
+    return d;
+  }
+  function card(v) {
+    var box = el("section", { className: "v" });
+    var frame = el("iframe", { allow: "autoplay; encrypted-media; fullscreen", title: "Vidéo de @" + v.handle });
+    frame.dataset.src = "https://www.tiktok.com/player/v1/" + v.id + "?rel=0";
+    var col = el("div", { className: "col" });
+    var video = "https://www.tiktok.com/@" + v.handle + "/video/" + v.id;
+    col.append(
+      link("https://www.tiktok.com/@" + v.handle, "+", "S’abonner sur TikTok", "plus"),
+      link(video, "♥", "Aimer sur TikTok"),
+      link(video, "💬", "Commenter sur TikTok")
+    );
+    if (v.mine) {
+      var del = el("button", { type: "button", textContent: "🗑" });
+      del.setAttribute("aria-label", "Retirer ma vidéo");
+      del.onclick = async function () {
+        try { await call("DELETE", { id: v.id }); load(); } catch (e) { msg.textContent = e.message; }
+      };
+      col.append(del);
+    }
+    box.append(frame, col);
+    return box;
+  }
+  async function load() {
+    try {
+      var d = await call("GET");
+      watch.disconnect();
+      feed.replaceChildren();
+      if (!d.videos.length) { feed.append(el("p", { className: "empty", textContent: "Aucune vidéo. Ajoute la tienne." })); return; }
+      d.videos.forEach(function (v) { var c = card(v); feed.append(c); watch.observe(c); });
+    } catch (e) { msg.textContent = e.message; }
+  }
+  document.getElementById("add").onsubmit = async function (ev) {
+    ev.preventDefault();
+    msg.textContent = "";
+    try { await call("POST", { url: input.value }); input.value = ""; load(); }
+    catch (e) {
+      msg.textContent = e.message + " ";
+      if (e.status === 401) msg.append(el("a", { href: "contacts.html", textContent: "Se connecter" }));
+    }
+  };
+  load();
+})();
+</script>
+</body>
+</html>
