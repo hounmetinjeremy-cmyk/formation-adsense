@@ -53,3 +53,15 @@
     loadWallet();
   } catch (e) {}
 })();
+
+/* Accueil : accès gratuit aux vidéos TikTok des membres. */
+(function () {
+  var home = document.getElementById("accueil");
+  if (!home) return;
+  var a = document.createElement("a");
+  a.href = "/videos.html";
+  a.className = "btn round";
+  a.style.textDecoration = "none";
+  a.textContent = "▶ Voir les vidéos TikTok (gratuit)";
+  home.prepend(a);
+})();
