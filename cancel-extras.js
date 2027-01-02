@@ -54,14 +54,23 @@
   } catch (e) {}
 })();
 
-/* Accueil : accès à la nouvelle interface (publicités des membres). */
+/* Un seul accueil (/app). Cette page ne sert plus qu’au profil, à la formation et au portefeuille. */
 (function () {
-  var home = document.getElementById("accueil");
-  if (!home) return;
-  var a = document.createElement("a");
-  a.href = "/app";
-  a.className = "btn round";
-  a.style.textDecoration = "none";
-  a.textContent = "Voir les publicités des membres";
-  home.prepend(a);
+  var q = new URLSearchParams(location.search), v = q.get("vue");
+  if (!v && !q.has("needpay") && !q.has("ref")) { location.replace("/app"); return; }
+  if (v === "profil" || v === "formation" || v === "portefeuille") go(v);
+  var profil = document.getElementById("profil");
+  if (profil) {
+    [["/app?vue=annonces", "Mes annonces"], ["/abonnement.html", "Mon abonnement"]].forEach(function (l) {
+      var a = document.createElement("a");
+      a.href = l[0];
+      a.textContent = l[1];
+      a.className = "btn round";
+      a.style.textDecoration = "none";
+      profil.appendChild(a);
+    });
+  }
+  var s = document.createElement("script");
+  s.src = "/nav.js";
+  document.body.appendChild(s);
 })();
