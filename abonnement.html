@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Abonnement FamZone</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:16px;background:#F0FDF4;color:#0F172A}
+input,select,button{box-sizing:border-box;width:100%;padding:14px;margin:6px 0;border-radius:12px;border:1px solid #CBD5E1;font-size:1rem}
+button{background:#16A34A;color:#fff;border:0;font-weight:700}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<a href="/app">← Retour</a>
+<h1>1 500 FCFA pour 30 jours</h1>
+<p>Télécharge les nouveaux contacts WhatsApp pendant 30 jours. Si tu as un parrain, il gagne 500 FCFA.</p>
+<p id="msg">Chargement…</p>
+<form id="form">
+  <select id="op">
+    <option value="bj|mtn_open">Bénin · MTN</option><option value="bj|moov">Bénin · Moov</option><option value="bj|sbin">Bénin · Celtiis</option>
+    <option value="tg|moov_tg">Togo · Moov</option><option value="tg|togocel">Togo · Togocom</option><option value="ci|mtn_ci">Côte d’Ivoire · MTN</option>
+    <option value="sn|free_sn">Sénégal · Free</option><option value="bf|moov_bf">Burkina · Moov</option><option value="cg|mtn_cg">Congo · MTN</option>
+  </select>
+  <input id="phone" type="tel" placeholder="Numéro Mobile Money" required>
+  <input id="ref" placeholder="Code parrain (facultatif)" maxlength="12">
+  <button>Payer</button>
+</form>
+<div id="share" hidden><p>Ton lien de parrainage :</p><input id="link" readonly></div>
+<script>
+const $=(i)=>document.getElementById(i);
+let S={};
+try{S=JSON.parse(localStorage.getItem("fa_state_v1"))||{}}catch{}
+if(!S.code)S.code="F-"+Math.random().toString(36).slice(2,8).toUpperCase();
+S.code=S.code.replace(/[^A-Z0-9]/g,"");
+if(!S.secret)S.secret=crypto.randomUUID()+crypto.randomUUID();
+try{localStorage.setItem("fa_state_v1",JSON.stringify(S))}catch{}
+$("ref").value=S.ref||"";
+async function call(opt){
+  const r=await fetch("/api/abonnement",opt);
+  if(r.status===401){location.href="/connexion.html?next=/abonnement.html";throw new Error("Connexion")}
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error);
+  return d;
+}
+function show(d){
+  $("msg").textContent=d.active?"Abonnement actif jusqu’au "+new Date(d.until).toLocaleDateString("fr-FR"):"Aucun abonnement actif.";
+  $("share").hidden=!d.code;
+  if(d.code)$("link").value=location.origin+"/?ref="+d.code;
+}
+const load=()=>call().then(show).catch((e)=>{$("msg").textContent=e.message});
+$("form").onsubmit=async(e)=>{
+  e.preventDefault();
+  const [country,operator]=$("op").value.split("|");
+  try{
+    await call({method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:S.code,secret:S.secret,ref:$("ref").value,country,operator,phone:$("phone").value})});
+    $("msg").textContent="Valide la demande sur ton téléphone…";
+    let n=0;
+    const t=setInterval(async()=>{
+      const d=await call().catch(()=>null);
+      if(d&&d.active){clearInterval(t);show(d)}
+      else if(++n>=30){clearInterval(t);$("msg").textContent="Pas encore de confirmation. Reviens sur cette page dans un instant."}
+    },5000);
+  }catch(err){$("msg").textContent=err.message}
+};
+load();
+</script>
+</body>
+</html>
