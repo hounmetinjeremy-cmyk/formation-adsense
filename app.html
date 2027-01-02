@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FamZone</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:520px;font-family:system-ui,sans-serif;background:#F1F5F9;color:#0F172A;padding:60px 0 84px}
+header,nav{position:fixed;left:0;right:0;max-width:520px;margin:auto;background:#fff;display:flex;align-items:center;z-index:2}
+header{top:0;justify-content:space-between;padding:10px 16px;font-size:1.3rem;font-weight:800;color:#15803D}
+nav{bottom:0;justify-content:space-around;padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+nav a,nav button,header button{background:none;border:0;color:#334155;text-decoration:none;font:600 .8rem system-ui;text-align:center}
+header button{font-size:1.6rem}
+nav .add{background:#16A34A;color:#fff;border-radius:50%;width:54px;height:54px;font-size:2rem}
+.card,form{background:#fff;margin:10px 0;padding:14px}
+.card img{width:100%;border-radius:12px}
+.card iframe{width:100%;aspect-ratio:9/16;border:0;border-radius:12px}
+.btn,form button{display:block;width:100%;padding:13px;border:0;border-radius:12px;background:#16A34A;color:#fff;font:700 1rem system-ui;text-align:center;text-decoration:none;margin-top:8px}
+input,textarea{width:100%;padding:12px;margin:6px 0;border:1px solid #CBD5E1;border-radius:10px;font:inherit}
+#msg{padding:0 14px;color:#b91c1c}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>FamZone <button id="me" aria-label="Profil">👤</button></header>
+<p id="msg"></p>
+<form id="form" hidden>
+  <textarea id="title" placeholder="Décris ton produit" maxlength="200" required></textarea>
+  <input id="price" placeholder="Prix (ex. 5 000 FCFA)" maxlength="30">
+  <label>Photo<input id="photo" type="file" accept="image/*"></label>
+  <input id="video" type="url" placeholder="Ou lien de ta vidéo TikTok">
+  <input id="link" type="url" placeholder="Lien de ton groupe WhatsApp">
+  <button>Publier</button>
+</form>
+<div id="profile" class="card" hidden>
+  <b>Mes annonces</b>
+  <a class="btn" href="/">Mon compte, parrainage et gains</a>
+</div>
+<main id="feed"></main>
+<nav>
+  <button id="home">🏠<br>Accueil</button>
+  <a href="/contacts">👥<br>Contacts</a>
+  <button id="add" class="add" aria-label="Publier">+</button>
+  <a href="/centre">🎓<br>Formation</a>
+</nav>
+<script>
+const $=(i)=>document.getElementById(i);
+const el=(t,p)=>Object.assign(document.createElement(t),p);
+let view="home";
+async function api(url,method,body){
+  const r=await fetch(url,method?{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{});
+  if(r.status===401){location.href="/connexion.html?next=/app";throw new Error("Connexion")}
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error);
+  return d;
+}
+function card(p){
+  const c=el("article",{className:"card"});
+  c.append(el("b",{textContent:p.author}),el("p",{textContent:p.title}));
+  if(p.price)c.append(el("p",{textContent:p.price}));
+  if(p.image)c.append(el("img",{src:p.image,alt:p.title,loading:"lazy"}));
+  if(p.video_id)c.append(el("iframe",{src:"https://www.tiktok.com/player/v1/"+p.video_id,loading:"lazy",allow:"fullscreen",title:p.title}));
+  if(p.link)c.append(el("a",{className:"btn",href:p.link,target:"_blank",rel:"noopener",textContent:"Rejoindre le groupe"}));
+  if(p.mine&&view==="profile"){
+    const x=el("button",{className:"btn",textContent:"Supprimer"});
+    x.onclick=async()=>{try{await api("/api/posts","DELETE",{id:p.id});show("profile")}catch(e){$("msg").textContent=e.message}};
+    c.append(x);
+  }
+  return c;
+}
+async function show(v){
+  view=v;
+  $("msg").textContent="";
+  $("form").hidden=v!=="add";
+  $("profile").hidden=v!=="profile";
+  $("feed").replaceChildren();
+  scrollTo(0,0);
+  if(v==="add")return;
+  try{
+    const d=await api("/api/posts"+(v==="profile"?"?mine=1":""));
+    if(view!==v)return;
+    $("feed").replaceChildren(...d.posts.map(card));
+    if(!d.posts.length)$("feed").append(el("p",{className:"card",textContent:"Aucune annonce pour le moment."}));
+  }catch(e){$("msg").textContent=e.message}
+}
+async function shrink(file){
+  const img=await createImageBitmap(file);
+  const k=Math.min(1,720/Math.max(img.width,img.height));
+  const c=el("canvas",{width:img.width*k,height:img.height*k});
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL("image/jpeg",0.7);
+}
+$("form").onsubmit=async(e)=>{
+  e.preventDefault();
+  try{
+    const f=$("photo").files[0];
+    await api("/api/posts","POST",{title:$("title").value,price:$("price").value,video:$("video").value,link:$("link").value,image:f?await shrink(f):""});
+    $("form").reset();
+    show("home");
+  }catch(err){$("msg").textContent=err.message}
+};
+$("home").onclick=()=>show("home");
+$("add").onclick=()=>show("add");
+$("me").onclick=()=>show("profile");
+show("home");
+</script>
+</body>
+</html>

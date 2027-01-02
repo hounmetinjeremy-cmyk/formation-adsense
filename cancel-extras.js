@@ -54,14 +54,14 @@
   } catch (e) {}
 })();
 
-/* Accueil : accès gratuit aux vidéos TikTok des membres. */
+/* Accueil : accès à la nouvelle interface (publicités des membres). */
 (function () {
   var home = document.getElementById("accueil");
   if (!home) return;
   var a = document.createElement("a");
-  a.href = "/videos.html";
+  a.href = "/app";
   a.className = "btn round";
   a.style.textDecoration = "none";
-  a.textContent = "▶ Voir les vidéos TikTok (gratuit)";
+  a.textContent = "Voir les publicités des membres";
   home.prepend(a);
 })();
